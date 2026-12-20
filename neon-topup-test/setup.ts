@@ -71,10 +71,12 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
       CREATE INDEX IF NOT EXISTS transactions_user_created_idx ON transactions (user_id, created_at DESC);
     `);
 
-    // Panel için ek şema: paket kategorisi, vergi türü, maliyet/vergi snapshot, banka referansı (çift kredi engeli), durum geçmişi
+    // Panel için ek şema: paket kategorisi (EPIN dahil), vergi türü, maliyet/vergi snapshot, banka referansı (çift kredi engeli), durum geçmişi
     await client.query(`
-      ALTER TABLE packages ADD COLUMN IF NOT EXISTS category TEXT
-        CHECK (category IS NULL OR category IN ('VOICE','SMS','DATA','MIXED','TOPUP'));
+      ALTER TABLE packages ADD COLUMN IF NOT EXISTS category TEXT;
+      ALTER TABLE packages DROP CONSTRAINT IF EXISTS packages_category_check;
+      ALTER TABLE packages ADD CONSTRAINT packages_category_check
+        CHECK (category IS NULL OR category IN ('VOICE','SMS','DATA','MIXED','TOPUP','EPIN'));
       ALTER TABLE packages ADD COLUMN IF NOT EXISTS tax_type TEXT
         CHECK (tax_type IS NULL OR tax_type IN ('OZEL_MATRAH','KDV_20','YURTDISI'));
       ALTER TABLE transactions ADD COLUMN IF NOT EXISTS cost_amount NUMERIC(14, 2);

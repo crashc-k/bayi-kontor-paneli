@@ -16,6 +16,7 @@ const NAV: { href: string; label: DictKey; icon: IconName }[] = [
   { href: "/", label: "nav.dashboard", icon: "home" },
   { href: "/domestic", label: "nav.domestic", icon: "phone" },
   { href: "/international", label: "nav.international", icon: "globe" },
+  { href: "/digital", label: "nav.digital", icon: "gamepad" },
   { href: "/transactions", label: "nav.transactions", icon: "list" },
   { href: "/wallet", label: "nav.wallet", icon: "wallet" },
   { href: "/settings", label: "nav.settings", icon: "settings" },

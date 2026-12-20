@@ -2,7 +2,7 @@ import type { DictKey } from "@/i18n/dict";
 import type { ApiCategory } from "@/lib/api";
 
 // Kategori sunucudan gelir (packages.category). Boş (NULL) kategori "Diğer" olarak gösterilir; başlıktan tahmin yok.
-export type Category = "voice" | "sms" | "data" | "mixed" | "tl" | "other";
+export type Category = "voice" | "sms" | "data" | "mixed" | "tl" | "epin" | "other";
 
 export const CATEGORIES: { id: Category | "all"; label: DictKey }[] = [
   { id: "all", label: "cat.all" },
@@ -14,7 +14,14 @@ export const CATEGORIES: { id: Category | "all"; label: DictKey }[] = [
   { id: "other", label: "cat.other" },
 ];
 
-const MAP: Record<ApiCategory, Category> = { VOICE: "voice", SMS: "sms", DATA: "data", MIXED: "mixed", TOPUP: "tl" };
+const MAP: Record<ApiCategory, Category> = {
+  VOICE: "voice",
+  SMS: "sms",
+  DATA: "data",
+  MIXED: "mixed",
+  TOPUP: "tl",
+  EPIN: "epin",
+};
 
 export function categoryOf(p: { category?: ApiCategory | null }): Category {
   return (p.category && MAP[p.category]) || "other";

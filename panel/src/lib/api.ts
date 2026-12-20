@@ -19,11 +19,11 @@ export type Dashboard = {
   last7Days: { day: string; volume: string; count: number }[];
 };
 
-export type ApiCategory = "VOICE" | "SMS" | "DATA" | "MIXED" | "TOPUP";
+export type ApiCategory = "VOICE" | "SMS" | "DATA" | "MIXED" | "TOPUP" | "EPIN";
 
 export type Pkg = {
   id: string;
-  type: "domestic" | "international";
+  type: "domestic" | "international" | "digital";
   countryCode: string;
   operator: string;
   title: string;
@@ -152,7 +152,7 @@ function txParams(p: TxQuery & { limit?: number; offset?: number }) {
 
 export const api = {
   dashboard: () => request<Dashboard>("/api/dashboard"),
-  packages: (p: { type?: "domestic" | "international"; country?: string; operator?: string }) =>
+  packages: (p: { type?: "domestic" | "international" | "digital"; country?: string; operator?: string }) =>
     request<{ packages: Pkg[] }>(`/api/packages${qs(p)}`),
   transactions: (p: TxQuery & { limit?: number; offset?: number }) =>
     request<{ transactions: Tx[]; limit: number; offset: number; hasMore: boolean }>(`/api/transactions${qs(txParams(p))}`),

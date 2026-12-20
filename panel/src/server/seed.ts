@@ -3,7 +3,7 @@ import { pool } from "@shared/db";
 export const DEALER_EMAIL = "test-bayi@panel.local";
 
 // provider, ülke, operatör, dış paket id, başlık, maliyet, satış, kategori
-type Cat = "VOICE" | "SMS" | "DATA" | "MIXED" | "TOPUP";
+type Cat = "VOICE" | "SMS" | "DATA" | "MIXED" | "TOPUP" | "EPIN";
 const PACKAGES: [string, string, string, string, string, number, number, Cat][] = [
   // Yurt içi (TR)
   ["BEST_KONTOR", "TR", "Turkcell", "TCELL_40TL", "Turkcell 40 TL Yükleme", 38, 40, "TOPUP"],
@@ -26,15 +26,23 @@ const PACKAGES: [string, string, string, string, string, number, number, Cat][] 
   ["ASIA_TELECOM", "DE", "Telekom DE", "TDE_MIX", "Almanya Telekom 5 GB + 100 Dk", 280, 305, "MIXED"],
   ["ASIA_TELECOM", "SA", "STC", "STC_20SAR", "Suudi Arabistan STC 20 SAR", 190, 210, "TOPUP"],
   ["ASIA_TELECOM", "AF", "Roshan", "ROSHAN_100AFN", "Afganistan Roshan 100 AFN", 45, 52, "TOPUP"],
+  // Dijital Ürünler / E-Pin (Asya Telecom referansı)
+  ["ASIA_TELECOM", "DG", "PUBG Mobile", "PUBG_60UC", "PUBG Mobile 60 UC", 34, 42, "EPIN"],
+  ["ASIA_TELECOM", "DG", "PUBG Mobile", "PUBG_325UC", "PUBG Mobile 325 UC", 165, 195, "EPIN"],
+  ["ASIA_TELECOM", "DG", "TikTok", "TIKTOK_350", "TikTok 350 Coin", 130, 155, "EPIN"],
+  ["ASIA_TELECOM", "DG", "TikTok", "TIKTOK_700", "TikTok 700 Coin", 255, 299, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Imo", "IMO_100", "Imo 100 Elmas", 55, 68, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Imo", "IMO_500", "Imo 500 Elmas", 260, 310, "EPIN"],
 ];
 
 // Geçmiş işlem örnekleri: [kaç gün önce, saat, durum]
 const PHONES_TR = ["05321112233", "05424445566", "05059998877", "05367771122", "05338884455"];
 const PHONES_INTL = ["+923001234567", "+994501234567", "+966501234567", "+93701234567"];
+const TARGETS_DG = ["5123456789", "@ornek_yayinci", "imo_445566"];
 
 export async function seedPanelData(): Promise<void> {
   for (const p of PACKAGES) {
-    const taxType = p[1] === "TR" ? "OZEL_MATRAH" : "YURTDISI";
+    const taxType = p[7] === "EPIN" ? "KDV_20" : p[1] === "TR" ? "OZEL_MATRAH" : "YURTDISI";
     await pool.query(
       `INSERT INTO packages (provider_code, country_code, operator_name, external_package_id, title, cost_price, sale_price, category, tax_type)
        SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9
@@ -43,8 +51,9 @@ export async function seedPanelData(): Promise<void> {
     );
   }
   await pool.query(`
-    UPDATE packages SET tax_type = 'OZEL_MATRAH' WHERE country_code = 'TR' AND tax_type IS NULL;
-    UPDATE packages SET tax_type = 'YURTDISI' WHERE country_code <> 'TR' AND tax_type IS NULL;
+    UPDATE packages SET tax_type = 'KDV_20' WHERE category = 'EPIN' AND tax_type IS NULL;
+    UPDATE packages SET tax_type = 'OZEL_MATRAH' WHERE country_code = 'TR' AND COALESCE(category, '') <> 'EPIN' AND tax_type IS NULL;
+    UPDATE packages SET tax_type = 'YURTDISI' WHERE country_code <> 'TR' AND COALESCE(category, '') <> 'EPIN' AND tax_type IS NULL;
   `);
 
   const u = await pool.query(`SELECT id FROM users WHERE email = $1`, [DEALER_EMAIL]);
@@ -110,11 +119,15 @@ export async function seedPanelData(): Promise<void> {
       if (i === 24) status = "PENDING";
       const pkg = pkgs[(i * 7) % pkgs.length];
       const phone =
-        pkg.country_code === "TR" ? PHONES_TR[i % PHONES_TR.length] : PHONES_INTL[i % PHONES_INTL.length];
+        pkg.country_code === "DG"
+          ? TARGETS_DG[i % TARGETS_DG.length]
+          : pkg.country_code === "TR"
+            ? PHONES_TR[i % PHONES_TR.length]
+            : PHONES_INTL[i % PHONES_INTL.length];
       const key = `seed-tx-${String(i + 1).padStart(3, "0")}`;
       const price = cents(pkg.price);
       const cost = cents(pkg.cost);
-      const taxType = pkg.tax_type ?? (pkg.country_code === "TR" ? "OZEL_MATRAH" : "YURTDISI");
+      const taxType = pkg.tax_type ?? (pkg.country_code === "DG" ? "KDV_20" : pkg.country_code === "TR" ? "OZEL_MATRAH" : "YURTDISI");
       const ref = status === "SUCCESS" ? `REF-${100000 + i * 3571}` : null;
       const err =
         status === "FAILED" ? "INVALID_SUBSCRIBER_NUMBER" : status === "UNKNOWN_PENDING" ? "PROVIDER_GATEWAY_TIMEOUT" : null;

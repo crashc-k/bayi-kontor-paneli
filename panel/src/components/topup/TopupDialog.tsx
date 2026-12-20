@@ -106,7 +106,7 @@ export function TopupDialog({
           <p className="text-fg-muted">{t("confirm.desc")}</p>
           <dl className="divide-y divide-line rounded-lg border border-line">
             <Row label={t("confirm.operator")} value={operatorLabel} />
-            <Row label={t("confirm.phone")} value={<span className="num">{formatPhone(phone)}</span>} />
+            <Row label={pkg.type === "digital" ? t("confirm.targetId") : t("confirm.phone")} value={<span className="num">{formatPhone(phone)}</span>} />
             <Row label={t("confirm.package")} value={pkg.title} />
             <Row label={t("confirm.amount")} value={<span className="num text-base font-semibold">{money(pkg.price, lang)}</span>} />
             {after !== null && (

@@ -16,9 +16,19 @@ export async function POST(req: Request) {
     const idempotencyKey = reqKey(body.idempotencyKey);
     const simulationMode = demoModeFrom(req);
 
-    const p = await pool.query(`SELECT country_code FROM packages WHERE id = $1 AND is_active = TRUE`, [packageId]);
+    const p = await pool.query(`SELECT country_code, category FROM packages WHERE id = $1 AND is_active = TRUE`, [packageId]);
     if (p.rowCount === 0) throw new ApiError(404, "PACKAGE_NOT_FOUND");
-    const targetPhone = normalizePhone(body.phone, p.rows[0].country_code as string);
+    const isDigital = p.rows[0].category === "EPIN";
+    let targetPhone: string;
+    if (isDigital) {
+      const raw = typeof body.phone === "string" ? body.phone.trim() : "";
+      if (!/^[A-Za-z0-9._:@\-]{3,40}$/.test(raw)) {
+        throw new ApiError(400, "INVALID_TARGET_ID", "Hedef ID 3-40 karakter olmalı (harf, rakam, _ . : @ -)");
+      }
+      targetPhone = raw;
+    } else {
+      targetPhone = normalizePhone(body.phone, p.rows[0].country_code as string);
+    }
 
     // Alanlar tek tek seçilir; testHookBeforeFinalize asla verilmez.
     const result = await executeTopup({ userId, packageId, targetPhone, idempotencyKey, simulationMode });

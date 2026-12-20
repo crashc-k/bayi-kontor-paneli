@@ -25,6 +25,7 @@ const PATHS: Record<string, string> = {
   arrowUp: "M12 20V4m-6 6 6-6 6 6",
   lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
   users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
+  gamepad: "M6 11h4m-2-2v4m7-1h.01M18 10h.01M7 6h10a4 4 0 0 1 3.9 4.9l-1 4.5A3 3 0 0 1 17 17.8a2.5 2.5 0 0 1-2-1l-1-1.3h-4l-1 1.3a2.5 2.5 0 0 1-2 1 3 3 0 0 1-2.9-2.4l-1-4.5A4 4 0 0 1 7 6z",
 };
 
 export type IconName = keyof typeof PATHS;

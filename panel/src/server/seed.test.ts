@@ -59,7 +59,7 @@ async function main() {
   // 3) Paket kategorileri
   const cat = await pool.query(`SELECT category, COUNT(*)::int AS c FROM packages GROUP BY category`);
   const by = Object.fromEntries(cat.rows.map((r) => [String(r.category), r.c as number]));
-  for (const k of ["VOICE", "SMS", "DATA", "MIXED", "TOPUP"]) assert.ok(by[k] > 0, `kategori yok: ${k}`);
+  for (const k of ["VOICE", "SMS", "DATA", "MIXED", "TOPUP", "EPIN"]) assert.ok(by[k] > 0, `kategori yok: ${k}`);
   assert.equal(by["null"] ?? 0, 0, "kategorisiz paket var");
   assert.equal((await pool.query(`SELECT 1 FROM packages WHERE external_package_id = 'TCELL_80TL'`)).rowCount, 1);
   console.log("[GEÇTİ] paket kategorileri dolu, TCELL_80TL duruyor");
@@ -69,9 +69,10 @@ async function main() {
   console.log("[GEÇTİ] tohum banka referansı ikinci kez kabul edilmedi");
 
   // 5) Vergi türleri ve SMMM muhasebe raporu tutarlılığı
-  const taxRows = (await pool.query(`SELECT country_code, tax_type FROM packages`)).rows;
+  const taxRows = (await pool.query(`SELECT country_code, category, tax_type FROM packages`)).rows;
   for (const r of taxRows) {
-    assert.equal(r.tax_type, r.country_code === "TR" ? "OZEL_MATRAH" : "YURTDISI", `beklenmeyen tax_type: ${r.country_code}=${r.tax_type}`);
+    const expected = r.category === "EPIN" ? "KDV_20" : r.country_code === "TR" ? "OZEL_MATRAH" : "YURTDISI";
+    assert.equal(r.tax_type, expected, `beklenmeyen tax_type: ${r.country_code}/${r.category}=${r.tax_type}`);
   }
   const okCount = (await pool.query(`SELECT COUNT(*)::int AS c FROM transactions WHERE status = 'SUCCESS'`)).rows[0].c as number;
   const rep = await getAccountingReport({ includeRows: true });
