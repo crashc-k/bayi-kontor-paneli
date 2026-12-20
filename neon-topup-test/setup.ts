@@ -71,10 +71,15 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
       CREATE INDEX IF NOT EXISTS transactions_user_created_idx ON transactions (user_id, created_at DESC);
     `);
 
-    // Panel için ek şema: paket kategorisi, banka referansı (çift kredi engeli), durum geçmişi
+    // Panel için ek şema: paket kategorisi, vergi türü, maliyet/vergi snapshot, banka referansı (çift kredi engeli), durum geçmişi
     await client.query(`
       ALTER TABLE packages ADD COLUMN IF NOT EXISTS category TEXT
         CHECK (category IS NULL OR category IN ('VOICE','SMS','DATA','MIXED','TOPUP'));
+      ALTER TABLE packages ADD COLUMN IF NOT EXISTS tax_type TEXT
+        CHECK (tax_type IS NULL OR tax_type IN ('OZEL_MATRAH','KDV_20','YURTDISI'));
+      ALTER TABLE transactions ADD COLUMN IF NOT EXISTS cost_amount NUMERIC(14, 2);
+      ALTER TABLE transactions ADD COLUMN IF NOT EXISTS tax_type TEXT
+        CHECK (tax_type IS NULL OR tax_type IN ('OZEL_MATRAH','KDV_20','YURTDISI'));
       ALTER TABLE wallet_ledger ADD COLUMN IF NOT EXISTS note TEXT;
       ALTER TABLE wallet_ledger ADD COLUMN IF NOT EXISTS bank_reference TEXT;
       DROP INDEX IF EXISTS wallet_ledger_wallet_bank_ref_uq;
@@ -155,6 +160,12 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
     await client.query(`
       UPDATE packages SET category = 'TOPUP' WHERE external_package_id = 'TCELL_80TL' AND category IS NULL;
       UPDATE packages SET category = 'DATA' WHERE external_package_id = 'JAZZ_5GB' AND category IS NULL;
+    `);
+
+    // Mevcut paketlerin vergi türü (boş olanlar; elle verilmiş değerler ezilmez)
+    await client.query(`
+      UPDATE packages SET tax_type = 'OZEL_MATRAH' WHERE country_code = 'TR' AND tax_type IS NULL;
+      UPDATE packages SET tax_type = 'YURTDISI' WHERE country_code <> 'TR' AND tax_type IS NULL;
     `);
 
     console.log('Kurulum tamamlandı. (Yeni cüzdan 100.00 TRY ile açılır; mevcut bakiye korunur.)');

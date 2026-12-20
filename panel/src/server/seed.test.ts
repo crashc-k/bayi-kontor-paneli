@@ -3,7 +3,7 @@ import "./env";
 import assert from "node:assert/strict";
 import { pool } from "@shared/db";
 import { setup } from "@shared/setup";
-import { depositToWallet } from "@shared/features";
+import { depositToWallet, getAccountingReport } from "@shared/features";
 import { DEALER_EMAIL, seedPanelData } from "./seed";
 
 async function main() {
@@ -67,6 +67,22 @@ async function main() {
   // 4) Tohumlanan banka referansı tekrar kredi vermez
   await assert.rejects(() => depositToWallet(dealer, "1.00", "seed-test-key-1", "havale-seed-0001"), /DUPLICATE_BANK_REFERENCE/);
   console.log("[GEÇTİ] tohum banka referansı ikinci kez kabul edilmedi");
+
+  // 5) Vergi türleri ve SMMM muhasebe raporu tutarlılığı
+  const taxRows = (await pool.query(`SELECT country_code, tax_type FROM packages`)).rows;
+  for (const r of taxRows) {
+    assert.equal(r.tax_type, r.country_code === "TR" ? "OZEL_MATRAH" : "YURTDISI", `beklenmeyen tax_type: ${r.country_code}=${r.tax_type}`);
+  }
+  const okCount = (await pool.query(`SELECT COUNT(*)::int AS c FROM transactions WHERE status = 'SUCCESS'`)).rows[0].c as number;
+  const rep = await getAccountingReport({ includeRows: true });
+  assert.equal(rep.totals.txCount, okCount, "muhasebe txCount != SUCCESS sayısı");
+  assert.equal(rep.salesRows?.length, okCount, "muhasebe salesRows sayısı != SUCCESS sayısı");
+  assert.ok(rep.totals.depositCount >= 1 && rep.deposits.some((d) => d.bank_reference === "HAVALE-SEED-0001"), "HAVALE-SEED-0001 raporda yok");
+  const gross = Math.round(Number(rep.totals.grossSales) * 100);
+  const cost = Math.round(Number(rep.totals.totalCost) * 100);
+  const margin = Math.round(Number(rep.totals.grossMargin) * 100);
+  assert.equal(gross - cost, margin, "brüt kâr = satış - maliyet tutmadı");
+  console.log("[GEÇTİ] paket vergi türleri dolu ve SMMM muhasebe raporu tutarlı");
   process.exit(0);
 }
 

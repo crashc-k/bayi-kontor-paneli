@@ -73,14 +73,18 @@ export async function executeTopup(req: TopupRequest) {
       return { duplicate: true, transaction: prev };
     }
 
-    // 3. Paket fiyatını çek
+    // 3. Paket fiyatını, maliyetini ve vergi türünü çek (işlem anında dondurulur)
     const pkgRes = await client.query(
-      `SELECT sale_price FROM packages WHERE id = $1 AND is_active = TRUE`,
+      `SELECT sale_price, cost_price,
+              COALESCE(tax_type, CASE WHEN country_code = 'TR' THEN 'OZEL_MATRAH' ELSE 'YURTDISI' END) AS tax_type
+       FROM packages WHERE id = $1 AND is_active = TRUE`,
       [req.packageId]
     );
     if (pkgRes.rowCount === 0) throw new Error('PACKAGE_NOT_FOUND');
 
     amount = pkgRes.rows[0].sale_price;
+    const costAmount = pkgRes.rows[0].cost_price;
+    const taxType = pkgRes.rows[0].tax_type;
     if (currentBalance < Number(amount)) {
       throw new Error('INSUFFICIENT_BALANCE');
     }
@@ -94,10 +98,10 @@ export async function executeTopup(req: TopupRequest) {
 
     // 5. İşlemi PENDING olarak kaydet
     const txRes = await client.query(
-      `INSERT INTO transactions (idempotency_key, user_id, package_id, target_phone, amount, status)
-       VALUES ($1, $2, $3, $4, $5, 'PENDING')
+      `INSERT INTO transactions (idempotency_key, user_id, package_id, target_phone, amount, cost_amount, tax_type, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'PENDING')
        RETURNING id`,
-      [req.idempotencyKey, req.userId, req.packageId, req.targetPhone, amount]
+      [req.idempotencyKey, req.userId, req.packageId, req.targetPhone, amount, costAmount, taxType]
     );
     transactionId = txRes.rows[0].id;
     await client.query(

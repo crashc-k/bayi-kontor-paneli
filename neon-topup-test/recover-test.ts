@@ -4,7 +4,7 @@ import { pool } from './db';
 import { executeTopup } from './topupService';
 import { reconcileStuckTransactions, refundTransaction, markTransactionSuccess } from './recovery';
 import { depositToWallet, getTransactionHistory, getTransactionDetail, getWalletStatement, getDashboardSummary,
-  createDepositRequest, approveDepositRequest, rejectDepositRequest, listDepositRequests } from './features';
+  createDepositRequest, approveDepositRequest, rejectDepositRequest, listDepositRequests, getAccountingReport } from './features';
 
 // Her çalıştırma kendi taze bayisini kullanır: bakiye == ledger toplamı doğrulanabilir.
 async function createDealer() {
@@ -477,6 +477,69 @@ export async function run() {
     await assert.rejects(() => approveDepositRequest('00000000-0000-4000-8000-000000000000'), /DEPOSIT_REQUEST_NOT_FOUND/);
     await assertLedgerConsistent(userId);
     console.log('[GEÇTİ] R15: talep bakiyeye dokunmadı, onay tek kez kredi verdi (ardışık + eşzamanlı), red/çift onay engellendi');
+  }
+
+  // R16: SMMM muhasebe raporu + maliyet/vergi türü snapshot koruması
+  {
+    const userId = await createDealer();
+    const pkPkgId = (await pool.query(`SELECT id FROM packages WHERE external_package_id = 'JAZZ_5GB'`)).rows[0].id as string;
+    const digitalExt = `DIGITAL_TEST_UC_${crypto.randomUUID().slice(0, 8)}`;
+    const digRes = await pool.query(
+      `INSERT INTO packages (provider_code, country_code, operator_name, external_package_id, title, cost_price, sale_price, tax_type)
+       VALUES ('ASIA_TELECOM', 'TR', 'PUBG', $1, 'PUBG 60 UC Test', 100.00, 120.00, 'KDV_20')
+       RETURNING id`,
+      [digitalExt]
+    );
+    const digPkgId = digRes.rows[0].id as string;
+
+    const k = () => `acc-${crypto.randomUUID()}`;
+    await executeTopup({ userId, packageId, targetPhone: '05327770001', idempotencyKey: k(), simulationMode: 'SUCCESS' }); // TR 80/76 OZEL_MATRAH
+    await executeTopup({ userId, packageId: pkPkgId, targetPhone: '+923001112233', idempotencyKey: k(), simulationMode: 'SUCCESS' }); // PK 40/35 YURTDISI
+    await executeTopup({ userId, packageId: digPkgId, targetPhone: '05327770002', idempotencyKey: k(), simulationMode: 'SUCCESS' }); // 120/100 KDV_20
+    await executeTopup({ userId, packageId, targetPhone: '05327770003', idempotencyKey: k(), simulationMode: 'FORCE_FAIL' });
+    await executeTopup({ userId, packageId, targetPhone: '05327770004', idempotencyKey: k(), simulationMode: 'FORCE_TIMEOUT' });
+    const bankRef = `SMMM-REF-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    await depositToWallet(userId, '250.00', k(), bankRef);
+
+    // Paket maliyeti sonradan değişse bile eski işlem snapshot maliyeti korunmalı
+    await pool.query(`UPDATE packages SET cost_price = 50.00 WHERE id = $1`, [digPkgId]);
+
+    const rep = await getAccountingReport({ userId, includeRows: true });
+    const by = Object.fromEntries(rep.byTaxType.map((b) => [b.taxType, b]));
+
+    assert.equal(by.OZEL_MATRAH.txCount, 1);
+    assert.equal(by.OZEL_MATRAH.grossSales, '80.00');
+    assert.equal(by.OZEL_MATRAH.totalCost, '76.00');
+    assert.equal(by.OZEL_MATRAH.grossMargin, '4.00');
+    assert.equal(by.OZEL_MATRAH.estimatedVat, '0.00');
+
+    assert.equal(by.YURTDISI.txCount, 1);
+    assert.equal(by.YURTDISI.grossSales, '40.00');
+    assert.equal(by.YURTDISI.totalCost, '35.00');
+    assert.equal(by.YURTDISI.grossMargin, '5.00');
+    assert.equal(by.YURTDISI.estimatedVat, '0.00');
+
+    assert.equal(by.KDV_20.txCount, 1);
+    assert.equal(by.KDV_20.grossSales, '120.00');
+    assert.equal(by.KDV_20.totalCost, '100.00'); // snapshot: 50.00 değil
+    assert.equal(by.KDV_20.grossMargin, '20.00');
+    assert.equal(by.KDV_20.estimatedVat, '20.00'); // 120 * 20 / 120
+
+    assert.equal(rep.totals.txCount, 3);
+    assert.equal(rep.totals.grossSales, '240.00');
+    assert.equal(rep.totals.totalCost, '211.00');
+    assert.equal(rep.totals.grossMargin, '29.00');
+    assert.equal(rep.totals.estimatedVat, '20.00');
+    assert.equal(rep.totals.refundedCount, 1);
+    assert.equal(rep.totals.pendingCount, 1);
+    assert.equal(rep.totals.depositCount, 1);
+    assert.equal(rep.totals.depositTotal, '250.00');
+    assert.equal(rep.deposits[0].bank_reference, bankRef);
+    assert.equal(rep.salesRows?.length, 3);
+    assert.equal(rep.salesRows?.find((r) => r.tax_type === 'KDV_20')?.cost_amount, '100.00');
+
+    await assertLedgerConsistent(userId);
+    console.log('[GEÇTİ] R16: SMMM muhasebe raporu, vergi kırılımları, havale listesi ve maliyet snapshot doğru');
   }
 
   console.log('\nTÜM RECOVERY / FEATURES TESTLERİ TAMAMLANDI.');

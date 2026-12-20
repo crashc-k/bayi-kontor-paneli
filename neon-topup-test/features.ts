@@ -420,3 +420,265 @@ export async function getDashboardSummary(userId: string) {
     last7Days: daily.rows as { day: string; volume: string; count: number }[],
   };
 }
+
+// ---------------------------------------------------------------------------
+// SMMM / Muhasebe & Vergi Raporlama Servisi (salt okunur, bilgi amaçlı)
+// ---------------------------------------------------------------------------
+export type TaxType = 'OZEL_MATRAH' | 'KDV_20' | 'YURTDISI';
+
+const TAX_ORDER: TaxType[] = ['OZEL_MATRAH', 'KDV_20', 'YURTDISI'];
+
+export interface AccountingTaxBucket {
+  taxType: TaxType;
+  txCount: number;
+  grossSales: string;
+  totalCost: string;
+  grossMargin: string;
+  estimatedVat: string; // Yalnız KDV_20 için iç yüzde (tutar * 20 / 120); diğerleri '0.00' (bilgi amaçlı)
+}
+
+export interface AccountingSalesRow {
+  id: string;
+  created_at: Date | string;
+  dealer_email: string;
+  tax_type: TaxType;
+  country: string;
+  operator: string;
+  package_title: string;
+  target_phone: string;
+  sale_amount: string;
+  cost_amount: string;
+  margin_amount: string;
+  estimated_vat: string;
+  provider_ref: string | null;
+}
+
+export interface AccountingDepositRow {
+  id: string;
+  created_at: Date | string;
+  dealer_email: string;
+  amount: string;
+  bank_reference: string;
+  note: string | null;
+}
+
+export interface AccountingReport {
+  from: string | null;
+  to: string | null;
+  byTaxType: AccountingTaxBucket[];
+  totals: {
+    txCount: number;
+    grossSales: string;
+    totalCost: string;
+    grossMargin: string;
+    estimatedVat: string;
+    refundedCount: number;
+    refundedTotal: string;
+    pendingCount: number;
+    pendingTotal: string;
+    depositCount: number;
+    depositTotal: string;
+  };
+  deposits: AccountingDepositRow[];
+  salesRows?: AccountingSalesRow[];
+}
+
+function toCents(v: string | number | null | undefined): number {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+}
+
+function fmtCents(c: number): string {
+  return (c / 100).toFixed(2);
+}
+
+export async function getAccountingReport(
+  opts: { from?: Date | string; to?: Date | string; userId?: string; includeRows?: boolean } = {}
+): Promise<AccountingReport> {
+  const from = parseDate(opts.from, 'from');
+  const to = parseDate(opts.to, 'to');
+
+  const txParams: unknown[] = [];
+  const txWhere: string[] = [];
+  if (opts.userId) {
+    txParams.push(opts.userId);
+    txWhere.push(`t.user_id = $${txParams.length}::uuid`);
+  }
+  if (from) {
+    txParams.push(from);
+    txWhere.push(`t.created_at >= $${txParams.length}::timestamptz`);
+  }
+  if (to) {
+    txParams.push(to);
+    txWhere.push(`t.created_at < $${txParams.length}::timestamptz`);
+  }
+  const txCond = txWhere.length ? `AND ${txWhere.join(' AND ')}` : '';
+  const txCondWhere = txWhere.length ? `WHERE ${txWhere.join(' AND ')}` : '';
+
+  const taxExpr = `COALESCE(t.tax_type, p.tax_type, CASE WHEN p.country_code = 'TR' THEN 'OZEL_MATRAH' ELSE 'YURTDISI' END)`;
+  const costExpr = `COALESCE(t.cost_amount, p.cost_price)`;
+
+  // 1) SUCCESS satışların vergi türü bazında özeti
+  const bucketRes = await pool.query(
+    `SELECT ${taxExpr} AS tax_type,
+            COUNT(*)::int AS tx_count,
+            COALESCE(SUM(t.amount), 0)::numeric(14,2)::text AS gross_sales,
+            COALESCE(SUM(${costExpr}), 0)::numeric(14,2)::text AS total_cost,
+            COALESCE(SUM(t.amount - ${costExpr}), 0)::numeric(14,2)::text AS gross_margin,
+            CASE WHEN ${taxExpr} = 'KDV_20'
+                 THEN ROUND(COALESCE(SUM(t.amount), 0) * 20.0 / 120.0, 2)::numeric(14,2)::text
+                 ELSE '0.00'
+            END AS estimated_vat
+     FROM transactions t
+     JOIN packages p ON p.id = t.package_id
+     WHERE t.status = 'SUCCESS' ${txCond}
+     GROUP BY ${taxExpr}`,
+    txParams
+  );
+
+  const byMap = new Map<TaxType, AccountingTaxBucket>();
+  for (const r of bucketRes.rows) {
+    const tt = r.tax_type as TaxType;
+    byMap.set(tt, {
+      taxType: tt,
+      txCount: Number(r.tx_count),
+      grossSales: r.gross_sales as string,
+      totalCost: r.total_cost as string,
+      grossMargin: r.gross_margin as string,
+      estimatedVat: r.estimated_vat as string,
+    });
+  }
+  const byTaxType: AccountingTaxBucket[] = TAX_ORDER.map(
+    (tt) =>
+      byMap.get(tt) ?? {
+        taxType: tt,
+        txCount: 0,
+        grossSales: '0.00',
+        totalCost: '0.00',
+        grossMargin: '0.00',
+        estimatedVat: '0.00',
+      }
+  );
+
+  // 2) Diğer işlem durumları özeti (iade edilen FAILED ve bekleyenler)
+  const otherRes = await pool.query(
+    `SELECT COUNT(*) FILTER (WHERE t.status = 'FAILED' AND EXISTS (
+              SELECT 1 FROM wallet_ledger rl WHERE rl.transaction_id = t.id AND rl.entry_type = 'REFUND'
+            ))::int AS refunded_count,
+            COALESCE(SUM(t.amount) FILTER (WHERE t.status = 'FAILED' AND EXISTS (
+              SELECT 1 FROM wallet_ledger rl WHERE rl.transaction_id = t.id AND rl.entry_type = 'REFUND'
+            )), 0)::numeric(14,2)::text AS refunded_total,
+            COUNT(*) FILTER (WHERE t.status IN ('PENDING', 'UNKNOWN_PENDING'))::int AS pending_count,
+            COALESCE(SUM(t.amount) FILTER (WHERE t.status IN ('PENDING', 'UNKNOWN_PENDING')), 0)::numeric(14,2)::text AS pending_total
+     FROM transactions t
+     ${txCondWhere}`,
+    txParams
+  );
+  const other = otherRes.rows[0] as {
+    refunded_count: number;
+    refunded_total: string;
+    pending_count: number;
+    pending_total: string;
+  };
+
+  // 3) Banka referanslı onaylı havale girişleri (wallet_ledger)
+  const depParams: unknown[] = [];
+  const depWhere = [`l.entry_type = 'CREDIT'`, `l.bank_reference IS NOT NULL`];
+  if (opts.userId) {
+    depParams.push(opts.userId);
+    depWhere.push(`w.user_id = $${depParams.length}::uuid`);
+  }
+  if (from) {
+    depParams.push(from);
+    depWhere.push(`l.created_at >= $${depParams.length}::timestamptz`);
+  }
+  if (to) {
+    depParams.push(to);
+    depWhere.push(`l.created_at < $${depParams.length}::timestamptz`);
+  }
+  const depCond = depWhere.join(' AND ');
+
+  const depTotalsRes = await pool.query(
+    `SELECT COUNT(*)::int AS dep_count,
+            COALESCE(SUM(l.amount), 0)::numeric(14,2)::text AS dep_total
+     FROM wallet_ledger l
+     JOIN wallets w ON w.id = l.wallet_id
+     WHERE ${depCond}`,
+    depParams
+  );
+  const depRowsRes = await pool.query(
+    `SELECT l.id, l.created_at, u.email AS dealer_email,
+            l.amount::numeric(14,2)::text AS amount,
+            l.bank_reference, l.note
+     FROM wallet_ledger l
+     JOIN wallets w ON w.id = l.wallet_id
+     JOIN users u ON u.id = w.user_id
+     WHERE ${depCond}
+     ORDER BY l.created_at ASC, l.id ASC
+     LIMIT 5000`,
+    depParams
+  );
+
+  // 4) İsteğe bağlı satış detay satırları (CSV dökümü için)
+  let salesRows: AccountingSalesRow[] | undefined;
+  if (opts.includeRows) {
+    const rowsRes = await pool.query(
+      `SELECT t.id, t.created_at, u.email AS dealer_email,
+              ${taxExpr} AS tax_type,
+              p.country_code AS country,
+              p.operator_name AS operator,
+              p.title AS package_title,
+              t.target_phone,
+              t.amount::numeric(14,2)::text AS sale_amount,
+              ${costExpr}::numeric(14,2)::text AS cost_amount,
+              (t.amount - ${costExpr})::numeric(14,2)::text AS margin_amount,
+              CASE WHEN ${taxExpr} = 'KDV_20'
+                   THEN ROUND(t.amount * 20.0 / 120.0, 2)::numeric(14,2)::text
+                   ELSE '0.00'
+              END AS estimated_vat,
+              t.provider_ref
+       FROM transactions t
+       JOIN packages p ON p.id = t.package_id
+       JOIN users u ON u.id = t.user_id
+       WHERE t.status = 'SUCCESS' ${txCond}
+       ORDER BY t.created_at ASC, t.id ASC
+       LIMIT 5000`,
+      txParams
+    );
+    salesRows = rowsRes.rows as AccountingSalesRow[];
+  }
+
+  let txCount = 0;
+  let grossCents = 0;
+  let costCents = 0;
+  let marginCents = 0;
+  let vatCents = 0;
+  for (const b of byTaxType) {
+    txCount += b.txCount;
+    grossCents += toCents(b.grossSales);
+    costCents += toCents(b.totalCost);
+    marginCents += toCents(b.grossMargin);
+    vatCents += toCents(b.estimatedVat);
+  }
+
+  return {
+    from,
+    to,
+    byTaxType,
+    totals: {
+      txCount,
+      grossSales: fmtCents(grossCents),
+      totalCost: fmtCents(costCents),
+      grossMargin: fmtCents(marginCents),
+      estimatedVat: fmtCents(vatCents),
+      refundedCount: Number(other.refunded_count),
+      refundedTotal: other.refunded_total,
+      pendingCount: Number(other.pending_count),
+      pendingTotal: other.pending_total,
+      depositCount: Number(depTotalsRes.rows[0].dep_count),
+      depositTotal: depTotalsRes.rows[0].dep_total as string,
+    },
+    deposits: depRowsRes.rows as AccountingDepositRow[],
+    ...(salesRows !== undefined ? { salesRows } : {}),
+  };
+}

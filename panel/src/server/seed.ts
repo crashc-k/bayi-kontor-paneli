@@ -34,13 +34,18 @@ const PHONES_INTL = ["+923001234567", "+994501234567", "+966501234567", "+937012
 
 export async function seedPanelData(): Promise<void> {
   for (const p of PACKAGES) {
+    const taxType = p[1] === "TR" ? "OZEL_MATRAH" : "YURTDISI";
     await pool.query(
-      `INSERT INTO packages (provider_code, country_code, operator_name, external_package_id, title, cost_price, sale_price, category)
-       SELECT $1, $2, $3, $4, $5, $6, $7, $8
+      `INSERT INTO packages (provider_code, country_code, operator_name, external_package_id, title, cost_price, sale_price, category, tax_type)
+       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9
        WHERE NOT EXISTS (SELECT 1 FROM packages WHERE external_package_id = $4)`,
-      p
+      [...p, taxType]
     );
   }
+  await pool.query(`
+    UPDATE packages SET tax_type = 'OZEL_MATRAH' WHERE country_code = 'TR' AND tax_type IS NULL;
+    UPDATE packages SET tax_type = 'YURTDISI' WHERE country_code <> 'TR' AND tax_type IS NULL;
+  `);
 
   const u = await pool.query(`SELECT id FROM users WHERE email = $1`, [DEALER_EMAIL]);
   if (u.rowCount === 0) throw new Error("SEED: test bayisi yok (setup çalışmadı)");
@@ -52,8 +57,11 @@ export async function seedPanelData(): Promise<void> {
   const w = await pool.query(`SELECT id, balance::float8 AS balance FROM wallets WHERE user_id = $1`, [userId]);
   const walletId = w.rows[0].id as string;
   const balance = Number(w.rows[0].balance);
-  const pk = await pool.query(`SELECT id, country_code, sale_price::float8 AS price FROM packages WHERE is_active`);
-  const pkgs = pk.rows as { id: string; country_code: string; price: number }[];
+  const pk = await pool.query(
+    `SELECT id, country_code, sale_price::float8 AS price, cost_price::float8 AS cost, tax_type
+     FROM packages WHERE is_active`
+  );
+  const pkgs = pk.rows as { id: string; country_code: string; price: number; cost: number; tax_type: string | null }[];
 
   const client = await pool.connect();
   try {
@@ -105,14 +113,16 @@ export async function seedPanelData(): Promise<void> {
         pkg.country_code === "TR" ? PHONES_TR[i % PHONES_TR.length] : PHONES_INTL[i % PHONES_INTL.length];
       const key = `seed-tx-${String(i + 1).padStart(3, "0")}`;
       const price = cents(pkg.price);
+      const cost = cents(pkg.cost);
+      const taxType = pkg.tax_type ?? (pkg.country_code === "TR" ? "OZEL_MATRAH" : "YURTDISI");
       const ref = status === "SUCCESS" ? `REF-${100000 + i * 3571}` : null;
       const err =
         status === "FAILED" ? "INVALID_SUBSCRIBER_NUMBER" : status === "UNKNOWN_PENDING" ? "PROVIDER_GATEWAY_TIMEOUT" : null;
       const finished = status === "PENDING" ? created : created + 90_000;
       const tx = await client.query(
-        `INSERT INTO transactions (idempotency_key, user_id, package_id, target_phone, amount, status, provider_ref, error_message, created_at, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::timestamptz,$10::timestamptz) RETURNING id`,
-        [key, userId, pkg.id, phone, fmt(price), status, ref, err, iso(created), iso(finished)]
+        `INSERT INTO transactions (idempotency_key, user_id, package_id, target_phone, amount, cost_amount, tax_type, status, provider_ref, error_message, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::timestamptz,$12::timestamptz) RETURNING id`,
+        [key, userId, pkg.id, phone, fmt(price), fmt(cost), taxType, status, ref, err, iso(created), iso(finished)]
       );
       const txId = tx.rows[0].id as string;
       bal -= price;

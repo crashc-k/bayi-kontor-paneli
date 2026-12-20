@@ -83,6 +83,34 @@ export type DepositRequest = {
 };
 export type DepositResult = { duplicate: boolean; request: DepositRequest };
 
+export type TaxType = "OZEL_MATRAH" | "KDV_20" | "YURTDISI";
+export type AccountingTaxBucket = {
+  taxType: TaxType;
+  txCount: number;
+  grossSales: string;
+  totalCost: string;
+  grossMargin: string;
+  estimatedVat: string;
+};
+export type AccountingReport = {
+  from: string | null;
+  to: string | null;
+  byTaxType: AccountingTaxBucket[];
+  totals: {
+    txCount: number;
+    grossSales: string;
+    totalCost: string;
+    grossMargin: string;
+    estimatedVat: string;
+    refundedCount: number;
+    refundedTotal: string;
+    pendingCount: number;
+    pendingTotal: string;
+    depositCount: number;
+    depositTotal: string;
+  };
+};
+
 export class ApiFailure extends Error {
   constructor(public code: string, message: string, public status: number) {
     super(message);
@@ -147,6 +175,10 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
+  // Yalnız dev/yerel: SMMM / muhasebe raporu (gerçek auth gelene kadar üretimde 403 döner).
+  accounting: (p: { from?: string; to?: string }) => request<AccountingReport>(`/api/admin/accounting${qs(p)}`),
+  accountingCsvUrl: (p: { from?: string; to?: string; part: "sales" | "deposits" }) =>
+    `/api/admin/accounting${qs({ ...p, format: "csv" })}`,
 };
 
 export function newIdempotencyKey(): string {

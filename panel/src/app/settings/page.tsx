@@ -1,15 +1,40 @@
 "use client";
 
+import { useState } from "react";
 import { usePrefs, type ThemePref } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
-import { Card, cx, inputCls, PageHeader } from "@/components/ui/primitives";
+import { Button, Card, cx, ErrorState, Field, inputCls, Loading, PageHeader } from "@/components/ui/primitives";
 import type { Lang } from "@/i18n/dict";
+import { api, ApiFailure, type TaxType } from "@/lib/api";
+import { money } from "@/lib/format";
+import { useAsync } from "@/lib/useAsync";
 
 // Sağlayıcı adları seed verisindeki provider_code değerleri. Alanlar salt okunur yer tutucu: hiçbir şey kaydedilmez.
 const PROVIDERS = ["BEST_KONTOR", "ASIA_TELECOM"];
 
+// İstanbul gününe göre: from = gün başı, to = ertesi gün başı (API üst sınırı hariç tutar).
+const dayStart = (d: string) => (d ? `${d}T00:00:00+03:00` : undefined);
+const nextDayStart = (d: string) => {
+  if (!d) return undefined;
+  const [y, m, day] = d.split("-").map(Number);
+  const n = new Date(Date.UTC(y, m - 1, day + 1));
+  return `${n.toISOString().slice(0, 10)}T00:00:00+03:00`;
+};
+
+const TAX_LABEL_KEY: Record<TaxType, "acc.tax.OZEL_MATRAH" | "acc.tax.KDV_20" | "acc.tax.YURTDISI"> = {
+  OZEL_MATRAH: "acc.tax.OZEL_MATRAH",
+  KDV_20: "acc.tax.KDV_20",
+  YURTDISI: "acc.tax.YURTDISI",
+};
+
 export default function SettingsPage() {
   const { t, lang, setLang, theme, setTheme } = usePrefs();
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+
+  const range = { from: dayStart(from), to: nextDayStart(to) };
+  const acc = useAsync(() => api.accounting(range), [from, to]);
+  const accDisabled = acc.error instanceof ApiFailure && acc.error.status === 403;
 
   const seg = <T extends string>(name: string, value: T, options: { v: T; label: string }[], onChange: (v: T) => void) => (
     <fieldset>
@@ -95,6 +120,124 @@ export default function SettingsPage() {
             <Icon name="users" className="size-4" />
             {t("set.subDealersDesc")}
           </p>
+        </Card>
+
+        <Card
+          title={t("acc.title")}
+          id="s-acc"
+          action={
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg-muted">
+              <Icon name="check" className="size-3.5" />
+              {t("acc.badge")}
+            </span>
+          }
+        >
+          <p className="mb-3 text-[13px] text-fg-muted">{t("acc.desc")}</p>
+          <div className="mb-4 flex flex-wrap items-end gap-3">
+            <div className="w-40">
+              <Field id="acc-from" label={t("acc.from")}>
+                <input id="acc-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} />
+              </Field>
+            </div>
+            <div className="w-40">
+              <Field id="acc-to" label={t("acc.to")}>
+                <input id="acc-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputCls} />
+              </Field>
+            </div>
+            {(from || to) && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setFrom("");
+                  setTo("");
+                }}
+              >
+                {t("acc.clearDates")}
+              </Button>
+            )}
+          </div>
+
+          {accDisabled ? (
+            <p className="rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
+              {t("acc.disabled")}
+            </p>
+          ) : acc.error ? (
+            <ErrorState error={acc.error} onRetry={acc.reload} />
+          ) : !acc.data ? (
+            <Loading rows={4} />
+          ) : (
+            <div className="space-y-4">
+              <div className="overflow-x-auto rounded-lg border border-line">
+                <table className="w-full min-w-[540px] border-collapse text-[13px]">
+                  <thead>
+                    <tr className="border-b border-line bg-surface-2 text-left text-xs font-medium text-fg-muted">
+                      <th className="px-3 py-2">{t("acc.col.taxType")}</th>
+                      <th className="px-3 py-2 text-right">{t("acc.col.count")}</th>
+                      <th className="px-3 py-2 text-right">{t("acc.col.sales")}</th>
+                      <th className="px-3 py-2 text-right">{t("acc.col.cost")}</th>
+                      <th className="px-3 py-2 text-right">{t("acc.col.margin")}</th>
+                      <th className="px-3 py-2 text-right">{t("acc.col.vat")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {acc.data.byTaxType.map((b) => (
+                      <tr key={b.taxType} className="hover:bg-surface-2/60">
+                        <td className="px-3 py-2 font-medium">{t(TAX_LABEL_KEY[b.taxType])}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{b.txCount}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{money(b.grossSales, lang)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{money(b.totalCost, lang)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{money(b.grossMargin, lang)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{money(b.estimatedVat, lang)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-line bg-surface-2 font-semibold">
+                      <td className="px-3 py-2">{t("acc.total")}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{acc.data.totals.txCount}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{money(acc.data.totals.grossSales, lang)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{money(acc.data.totals.totalCost, lang)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{money(acc.data.totals.grossMargin, lang)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{money(acc.data.totals.estimatedVat, lang)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-fg-muted">
+                <span className="tabular-nums">
+                  {t("acc.deposits", { count: acc.data.totals.depositCount, total: money(acc.data.totals.depositTotal, lang) })}
+                </span>
+                <span className="tabular-nums">
+                  {t("acc.refunds", { count: acc.data.totals.refundedCount, total: money(acc.data.totals.refundedTotal, lang) })}
+                </span>
+                <span className="tabular-nums">
+                  {t("acc.pending", { count: acc.data.totals.pendingCount, total: money(acc.data.totals.pendingTotal, lang) })}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={api.accountingCsvUrl({ ...range, part: "sales" })}
+                  download
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-accent px-3 text-[13px] font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+                >
+                  <Icon name="download" className="size-4" />
+                  {t("acc.csvSales")}
+                </a>
+                <a
+                  href={api.accountingCsvUrl({ ...range, part: "deposits" })}
+                  download
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:bg-surface-2"
+                >
+                  <Icon name="download" className="size-4" />
+                  {t("acc.csvDeposits")}
+                </a>
+              </div>
+
+              <p className="text-xs text-fg-muted">{t("acc.disclaimer")}</p>
+            </div>
+          )}
         </Card>
       </div>
     </>
