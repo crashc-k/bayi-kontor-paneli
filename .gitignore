@@ -6,3 +6,4 @@ node_modules/
 !.env.example
 *.tsbuildinfo
 .claude/settings.local.json
+KONTROL-RAPORU.md
