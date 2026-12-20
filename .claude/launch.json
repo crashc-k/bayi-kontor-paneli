@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "panel", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "panel", "run", "dev", "--", "-p", "3200"], "port": 3200 }
+  ]
+}

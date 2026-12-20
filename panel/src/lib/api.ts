@@ -1,0 +1,158 @@
+// İstemci tarafı API katmanı. Sözleşme: panel/README.md. Hata biçimi { error: { code, message } }.
+
+export type DemoMode = "SUCCESS" | "FORCE_FAIL" | "FORCE_TIMEOUT";
+export const IS_DEV = process.env.NODE_ENV !== "production";
+
+let demoMode: DemoMode = "SUCCESS";
+export function setDemoMode(m: DemoMode) {
+  demoMode = m;
+}
+
+export type TxStatus = "SUCCESS" | "FAILED" | "UNKNOWN_PENDING" | "PENDING";
+
+export type Dashboard = {
+  balance: string;
+  currency: string;
+  todayVolume: string;
+  pendingCount: number;
+  successRate: string | null;
+  last7Days: { day: string; volume: string; count: number }[];
+};
+
+export type ApiCategory = "VOICE" | "SMS" | "DATA" | "MIXED" | "TOPUP";
+
+export type Pkg = {
+  id: string;
+  type: "domestic" | "international";
+  countryCode: string;
+  operator: string;
+  title: string;
+  price: string;
+  category: ApiCategory | null; // null = "Diğer"
+};
+
+export type Tx = {
+  id: string;
+  status: TxStatus;
+  target_phone: string;
+  amount: string;
+  provider_ref: string | null;
+  error_message: string | null;
+  reconcile_attempts?: number;
+  created_at: string;
+  updated_at: string;
+  package_title: string | null;
+  operator?: string | null;
+  country?: string | null;
+  refunded?: boolean; // FAILED + REFUND ledger kaydı = iade edildi
+};
+
+export type TxEvent = { status: TxStatus; note: string | null; created_at: string };
+export type TxDetail = { transaction: Tx; events: TxEvent[]; eventsDerived: boolean };
+
+export type TxQuery = { status?: string; operator?: string; refunded?: boolean; from?: string; to?: string; phone?: string };
+
+export type TopupResult = {
+  duplicate: boolean;
+  transaction: { id: string; status: TxStatus; provider_ref: string | null; error_message: string | null; amount: string };
+};
+
+export type LedgerEntry = {
+  id: string;
+  entry_type: "CREDIT" | "DEBIT" | "REFUND";
+  amount: string;
+  balance_after: string;
+  transaction_id: string | null;
+  created_at: string;
+  note: string | null;
+};
+
+export type Statement = {
+  entries: LedgerEntry[];
+  totals: { credit: string; debit: string; refund: string; total_entries: number };
+};
+
+export type DepositRequest = {
+  id: string;
+  amount: string;
+  bankReference: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+  decidedAt: string | null;
+  decidedNote: string | null;
+};
+export type DepositResult = { duplicate: boolean; request: DepositRequest };
+
+export class ApiFailure extends Error {
+  constructor(public code: string, message: string, public status: number) {
+    super(message);
+  }
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { cache: "no-store", ...init });
+  } catch {
+    throw new ApiFailure("NETWORK", "network", 0);
+  }
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* gövde yok */
+  }
+  if (!res.ok) {
+    const err = (body as { error?: { code?: string; message?: string } } | null)?.error;
+    throw new ApiFailure(err?.code ?? `HTTP_${res.status}`, err?.message ?? res.statusText, res.status);
+  }
+  return body as T;
+}
+
+function qs(params: Record<string, string | number | undefined | null>) {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== "") sp.set(k, String(v));
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+// status virgüllü liste olabilir ("SUCCESS,PENDING"); refunded=1 yalnız iadeli (FAILED) işlemler.
+function txParams(p: TxQuery & { limit?: number; offset?: number }) {
+  const { refunded, ...rest } = p;
+  return { ...rest, refunded: refunded === undefined ? undefined : refunded ? "1" : "0" };
+}
+
+export const api = {
+  dashboard: () => request<Dashboard>("/api/dashboard"),
+  packages: (p: { type?: "domestic" | "international"; country?: string; operator?: string }) =>
+    request<{ packages: Pkg[] }>(`/api/packages${qs(p)}`),
+  transactions: (p: TxQuery & { limit?: number; offset?: number }) =>
+    request<{ transactions: Tx[]; limit: number; offset: number; hasMore: boolean }>(`/api/transactions${qs(txParams(p))}`),
+  transaction: (id: string) => request<TxDetail>(`/api/transactions/${encodeURIComponent(id)}`),
+  transactionsCsvUrl: (p: TxQuery) => `/api/transactions${qs({ ...txParams(p), format: "csv" })}`,
+  statement: (p: { from?: string; to?: string; limit?: number; offset?: number }) =>
+    request<Statement>(`/api/wallet/statement${qs(p)}`),
+  topup: (body: { packageId: string; phone: string; idempotencyKey: string }) => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (IS_DEV && demoMode !== "SUCCESS") headers["x-demo-mode"] = demoMode;
+    return request<TopupResult>("/api/topup", { method: "POST", headers, body: JSON.stringify(body) });
+  },
+  depositRequests: () => request<{ requests: DepositRequest[] }>("/api/wallet/deposit"),
+  // Yalnız dev/yerel: yönetici onayı (demo düğmesi). Üretimde uç 403 döner.
+  approveDeposit: (id: string) =>
+    request<{ request: DepositRequest; balanceAfter: string }>(`/api/admin/deposits/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+  deposit: (body: { amount: string; bankReference: string; idempotencyKey: string }) =>
+    request<DepositResult>("/api/wallet/deposit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+};
+
+export function newIdempotencyKey(): string {
+  const c: Crypto = globalThis.crypto;
+  if (typeof c.randomUUID === "function") return c.randomUUID();
+  // Güvenli olmayan bağlamda (http + IP) randomUUID yok: getRandomValues ile 32 hex karakter.
+  const b = c.getRandomValues(new Uint8Array(16));
+  return Array.from(b, (x: number) => x.toString(16).padStart(2, "0")).join("");
+}
