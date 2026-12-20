@@ -70,7 +70,7 @@ export default function DashboardPage() {
             ) : recent.error ? (
               <ErrorState error={recent.error} onRetry={recent.reload} />
             ) : recent.data && recent.data.transactions.length > 0 ? (
-              <TxTable rows={recent.data.transactions} caption={t("recent.title")} onOpen={(tx) => router.push(`/transactions?id=${tx.id}`)} />
+              <TxTable rows={recent.data.transactions} caption={t("recent.title")} compact onOpen={(tx) => router.push(`/transactions?id=${tx.id}`)} />
             ) : (
               <Empty text={t("recent.empty")} />
             )}

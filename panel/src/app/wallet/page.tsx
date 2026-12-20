@@ -41,6 +41,7 @@ export default function WalletPage() {
     return total > 500 ? api.statement({ ...q, limit: 500, offset: total - 500 }) : r;
   }, [from, to, summary.data]);
   const reqs = useAsync(() => api.depositRequests(), []);
+  const [sent, setSent] = useState<DepositResult | null>(null);
   const entries = [...(st.data?.entries ?? [])].reverse(); // API eskiden yeniye; ekstrede en yeni üstte
 
   return (
@@ -117,8 +118,15 @@ export default function WalletPage() {
         </Card>
 
         <div className="space-y-5 lg:sticky lg:top-20 lg:self-start">
-          <DepositForm onDone={reqs.reload} />
-          <RequestsCard reqs={reqs} onApproved={() => { reqs.reload(); summary.reload(); }} />
+          <DepositForm sent={sent} setSent={setSent} onDone={reqs.reload} />
+          <RequestsCard
+            reqs={reqs}
+            onApproved={(approvedId) => {
+              if (sent && sent.request.id === approvedId) setSent(null);
+              reqs.reload();
+              summary.reload();
+            }}
+          />
         </div>
       </div>
     </>
@@ -127,14 +135,20 @@ export default function WalletPage() {
 
 function Stat({ label, value, strong }: { label: string; value: string | null; strong?: boolean }) {
   return (
-    <div className={cx("rounded-lg border bg-surface p-4", strong ? "border-accent/50" : "border-line")}>
+    <div className={cx("flex h-full flex-col justify-between rounded-lg border bg-surface p-4", strong ? "border-accent/50" : "border-line")}>
       <p className="text-[13px] font-medium text-fg-muted">{label}</p>
       {value === null ? <Skeleton className="mt-2 h-6 w-3/4" /> : <p className="num mt-1.5 truncate text-lg font-semibold sm:text-xl">{value}</p>}
     </div>
   );
 }
 
-function RequestsCard({ reqs, onApproved }: { reqs: ReturnType<typeof useAsync<{ requests: DepositRequest[] }>>; onApproved: () => void }) {
+function RequestsCard({
+  reqs,
+  onApproved,
+}: {
+  reqs: ReturnType<typeof useAsync<{ requests: DepositRequest[] }>>;
+  onApproved: (approvedId: string) => void;
+}) {
   const { t, lang } = usePrefs();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -148,7 +162,7 @@ function RequestsCard({ reqs, onApproved }: { reqs: ReturnType<typeof useAsync<{
       setError(e);
     } finally {
       setBusyId(null);
-      onApproved(); // durum her durumda yeniden okunur (ikinci onay reddedilmiş olabilir)
+      onApproved(id); // durum her durumda yeniden okunur (ikinci onay reddedilmiş olabilir)
     }
   };
   const list = reqs.data?.requests ?? [];
@@ -199,14 +213,21 @@ function RequestsCard({ reqs, onApproved }: { reqs: ReturnType<typeof useAsync<{
   );
 }
 
-function DepositForm({ onDone }: { onDone: () => void }) {
+function DepositForm({
+  sent: ok,
+  setSent: setOk,
+  onDone,
+}: {
+  sent: DepositResult | null;
+  setSent: (r: DepositResult | null) => void;
+  onDone: () => void;
+}) {
   const { t, lang } = usePrefs();
   const [amount, setAmount] = useState("");
   const [ref, setRef] = useState("");
   const [touched, setTouched] = useState({ amount: false, ref: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [ok, setOk] = useState<DepositResult | null>(null);
   // Aynı bildirim (tutar+referans) için anahtar korunur: ağ hatasında yeniden gönderim çift işlemez.
   const keyRef = useRef<{ sig: string; key: string } | null>(null);
 

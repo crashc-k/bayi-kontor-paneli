@@ -264,7 +264,7 @@ function DemoSwitcher() {
   return (
     <fieldset className="mx-2 mb-2 rounded-lg border border-dashed border-warn/60 p-2.5">
       <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-warn">{t("demo.label")}</legend>
-      <div className="flex gap-1" role="radiogroup" aria-label={t("demo.label")}>
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("demo.label")}>
         {modes.map((m) => (
           <button
             key={m}
@@ -273,7 +273,7 @@ function DemoSwitcher() {
             aria-checked={demoMode === m}
             onClick={() => setDemoMode(m)}
             className={cx(
-              "flex-1 rounded-md px-1.5 py-1 text-[11px] font-medium",
+              "flex-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium",
               demoMode === m ? "bg-warn text-surface" : "text-fg-muted hover:bg-surface-2"
             )}
           >

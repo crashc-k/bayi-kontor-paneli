@@ -121,7 +121,11 @@ export function TxDrawer({ tx, onClose }: { tx: Tx | null; onClose: () => void }
                 </li>
               ))}
             </ol>
-            {(!d || d.eventsDerived) && <p className="mt-3 text-xs text-fg-subtle">{t("tx.historyNote")}</p>}
+            {detail.loading && !d ? (
+              <p className="mt-3 text-xs text-fg-subtle">{t("common.loading")}</p>
+            ) : d && d.eventsDerived ? (
+              <p className="mt-3 text-xs text-fg-subtle">{t("tx.historyNote")}</p>
+            ) : null}
           </section>
         </div>
 

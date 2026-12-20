@@ -50,7 +50,7 @@ export function PackageList({
                 {checked && <Icon name="check" className="size-3" />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{p.title}</span>
+                <span className="line-clamp-2 text-sm font-medium leading-snug">{p.title}</span>
                 <span className="mt-0.5 block text-xs text-fg-subtle">
                   {[showOperator ? p.operator : null, p.type === "domestic" || cat !== "tl" ? t(`cat.${cat}` as DictKey) : null].filter(Boolean).join(" · ")}
                 </span>

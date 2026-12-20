@@ -7,20 +7,31 @@ import { dateTime, formatPhone, money } from "@/lib/format";
 
 // İşlem listesi: sm ve üstünde tablo, telefonda kart listesi. onOpen verilirse satır ayrıntı açar
 // (klavye: satırdaki numara düğmesi).
-export function TxTable({ rows, onOpen, caption }: { rows: Tx[]; onOpen?: (tx: Tx) => void; caption: string }) {
+export function TxTable({
+  rows,
+  onOpen,
+  caption,
+  compact = false,
+}: {
+  rows: Tx[];
+  onOpen?: (tx: Tx) => void;
+  caption: string;
+  compact?: boolean;
+}) {
   const { t, lang } = usePrefs();
+  const cell = compact ? "px-3 py-2" : "px-4 py-2.5";
   return (
     <>
       <div className="hidden overflow-x-auto sm:block">
-        <table className="w-full text-sm">
+        <table className={`w-full ${compact ? "text-[13px]" : "text-sm"}`}>
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr className="border-b border-line text-left text-xs font-medium uppercase tracking-wide text-fg-subtle">
-              <th scope="col" className="px-4 py-2.5 font-medium">{t("tx.col.date")}</th>
-              <th scope="col" className="px-4 py-2.5 font-medium">{t("tx.col.phone")}</th>
-              <th scope="col" className="px-4 py-2.5 font-medium">{t("tx.col.package")}</th>
-              <th scope="col" className="px-4 py-2.5 font-medium">{t("tx.col.status")}</th>
-              <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("tx.col.amount")}</th>
+              <th scope="col" className={`${cell} font-medium`}>{t("tx.col.date")}</th>
+              <th scope="col" className={`${cell} font-medium`}>{t("tx.col.phone")}</th>
+              <th scope="col" className={`${cell} font-medium`}>{t("tx.col.package")}</th>
+              <th scope="col" className={`${cell} font-medium`}>{t("tx.col.status")}</th>
+              <th scope="col" className={`${cell} text-right font-medium`}>{t("tx.col.amount")}</th>
             </tr>
           </thead>
           <tbody>
@@ -30,8 +41,8 @@ export function TxTable({ rows, onOpen, caption }: { rows: Tx[]; onOpen?: (tx: T
                 onClick={onOpen ? () => onOpen(r) : undefined}
                 className={`border-b border-line last:border-0 ${onOpen ? "cursor-pointer hover:bg-surface-2" : ""}`}
               >
-                <td className="num whitespace-nowrap px-4 py-2.5 text-fg-muted">{dateTime(r.created_at, lang)}</td>
-                <td className="num whitespace-nowrap px-4 py-2.5 font-medium">
+                <td className={`num whitespace-nowrap ${cell} text-fg-muted`}>{dateTime(r.created_at, lang)}</td>
+                <td className={`num whitespace-nowrap ${cell} font-medium`}>
                   {onOpen ? (
                     <button
                       type="button"
@@ -48,9 +59,9 @@ export function TxTable({ rows, onOpen, caption }: { rows: Tx[]; onOpen?: (tx: T
                     formatPhone(r.target_phone)
                   )}
                 </td>
-                <td className="max-w-[260px] truncate px-4 py-2.5">{r.package_title ?? "—"}</td>
-                <td className="px-4 py-2.5"><StatusBadge status={r.status} /></td>
-                <td className="num whitespace-nowrap px-4 py-2.5 text-right font-medium">{money(r.amount, lang)}</td>
+                <td className={`${compact ? "max-w-[160px]" : "max-w-[260px]"} truncate ${cell}`}>{r.package_title ?? "—"}</td>
+                <td className={cell}><StatusBadge status={r.status} /></td>
+                <td className={`num whitespace-nowrap ${cell} text-right font-medium`}>{money(r.amount, lang)}</td>
               </tr>
             ))}
           </tbody>
