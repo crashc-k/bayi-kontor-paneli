@@ -1,4 +1,5 @@
 import { pool } from './db';
+import { isReloadlyConfigured, sendReloadlyTopup, type ProviderCallResult } from './providers/reloadly';
 
 export type SimulationMode = 'SUCCESS' | 'FORCE_FAIL' | 'FORCE_TIMEOUT' | 'FORCE_EXCEPTION';
 
@@ -13,21 +14,21 @@ export interface TopupRequest {
 }
 
 // Harici API (Best Kontör / Asia Telecom) Simülasyonu
-async function callExternalProvider(mode: SimulationMode) {
+async function callExternalProvider(mode: SimulationMode): Promise<ProviderCallResult> {
   await new Promise((r) => setTimeout(r, 150)); // Ağ gecikmesi simülasyonu
 
   if (mode === 'FORCE_FAIL') {
-    return { ok: false as const, timeout: false, error: 'INVALID_SUBSCRIBER_NUMBER' };
+    return { ok: false, timeout: false, error: 'INVALID_SUBSCRIBER_NUMBER' };
   }
   if (mode === 'FORCE_EXCEPTION') {
     // Ağ çökmesi simülasyonu: sağlayıcı çağrısı istisna fırlatır (sonuç bilinmiyor)
     throw new Error('NETWORK_CONNECTION_RESET');
   }
   if (mode === 'FORCE_TIMEOUT') {
-    return { ok: false as const, timeout: true, error: 'PROVIDER_GATEWAY_TIMEOUT' };
+    return { ok: false, timeout: true, error: 'PROVIDER_GATEWAY_TIMEOUT' };
   }
   return {
-    ok: true as const,
+    ok: true,
     timeout: false,
     providerRef: `REF-${Math.floor(100000 + Math.random() * 900000)}`,
   };
@@ -42,6 +43,9 @@ export async function executeTopup(req: TopupRequest) {
   let transactionId: string;
   let walletId: string;
   let amount: string;
+  let providerCode = '';
+  let countryCode = '';
+  let externalPackageId = '';
 
   const client = await pool.connect();
   try {
@@ -73,9 +77,9 @@ export async function executeTopup(req: TopupRequest) {
       return { duplicate: true, transaction: prev };
     }
 
-    // 3. Paket fiyatını, maliyetini ve vergi türünü çek (işlem anında dondurulur)
+    // 3. Paket fiyatını, maliyetini, vergi türünü ve sağlayıcı bilgisini çek (işlem anında dondurulur)
     const pkgRes = await client.query(
-      `SELECT sale_price, cost_price,
+      `SELECT sale_price, cost_price, country_code, provider_code, external_package_id,
               COALESCE(tax_type, CASE WHEN country_code = 'TR' THEN 'OZEL_MATRAH' ELSE 'YURTDISI' END) AS tax_type
        FROM packages WHERE id = $1 AND is_active = TRUE`,
       [req.packageId]
@@ -84,6 +88,9 @@ export async function executeTopup(req: TopupRequest) {
 
     amount = pkgRes.rows[0].sale_price;
     const costAmount = pkgRes.rows[0].cost_price;
+    countryCode = pkgRes.rows[0].country_code as string;
+    providerCode = pkgRes.rows[0].provider_code as string;
+    externalPackageId = pkgRes.rows[0].external_package_id as string;
     const taxType = pkgRes.rows[0].tax_type;
     if (currentBalance < Number(amount)) {
       throw new Error('INSUFFICIENT_BALANCE');
@@ -131,9 +138,18 @@ export async function executeTopup(req: TopupRequest) {
   // =========================================================================
   // İstisna = sonuç BİLİNMİYOR (istek sağlayıcıya ulaşmış olabilir): iade ETME,
   // UNKNOWN_PENDING'e al; recovery.ts sağlayıcıya durum sorarak çözer.
-  let providerResult: Awaited<ReturnType<typeof callExternalProvider>>;
+  let providerResult: ProviderCallResult;
   try {
-    providerResult = await callExternalProvider(mode);
+    if (providerCode === 'RELOADLY' && isReloadlyConfigured() && mode === 'SUCCESS') {
+      providerResult = await sendReloadlyTopup({
+        externalPackageId,
+        countryCode,
+        targetPhone: req.targetPhone,
+        customIdentifier: transactionId,
+      });
+    } else {
+      providerResult = await callExternalProvider(mode);
+    }
   } catch (err) {
     providerResult = {
       ok: false as const,

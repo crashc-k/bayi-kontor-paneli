@@ -24,7 +24,13 @@ export function VolumeChart({ days }: { days: Dashboard["last7Days"] }) {
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="label" tick={{ fill: "var(--fg-muted)", fontSize: 12 }} axisLine={{ stroke: "var(--line-strong)" }} tickLine={false} />
+            <XAxis
+              dataKey="label"
+              interval={0}
+              tick={{ fill: "var(--fg-muted)", fontSize: 11 }}
+              axisLine={{ stroke: "var(--line-strong)" }}
+              tickLine={false}
+            />
             <YAxis
               yAxisId="v"
               tickFormatter={(v: number) => `${nf.format(v)} ₺`}

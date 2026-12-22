@@ -153,7 +153,7 @@ export function TopupDialog({
         </div>
       )}
 
-      {phase === "result" && result && <ResultView result={result} phone={phone} onNew={finish} />}
+      {phase === "result" && result && <ResultView result={result} phone={phone} isDigital={pkg.type === "digital"} onNew={finish} />}
     </Modal>
   );
 }
@@ -174,18 +174,19 @@ const RESULT_STYLE: Record<TxStatus, { icon: IconName; cls: string }> = {
   PENDING: { icon: "clock", cls: "bg-info-soft text-info" },
 };
 
-function ResultView({ result, phone, onNew }: { result: TopupResult; phone: string; onNew: () => void }) {
+function ResultView({ result, phone, isDigital, onNew }: { result: TopupResult; phone: string; isDigital: boolean; onNew: () => void }) {
   const { t, lang } = usePrefs();
   const tx = result.transaction;
   const s = RESULT_STYLE[tx.status] ?? RESULT_STYLE.PENDING;
   const vars = { amount: money(tx.amount, lang), phone: formatPhone(phone) };
+  const bodyKey = tx.status === "SUCCESS" && isDigital ? "result.SUCCESS.bodyDigital" : (`result.${tx.status}.body` as DictKey);
   return (
     <div className="space-y-4" role="status" aria-live="polite">
       <div className={cx("flex items-start gap-3 rounded-lg p-3.5", s.cls)}>
         <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-surface/60">
           <Icon name={s.icon} className="size-5" />
         </span>
-        <p className="text-sm leading-relaxed text-fg">{t(`result.${tx.status}.body` as DictKey, vars)}</p>
+        <p className="text-sm leading-relaxed text-fg">{t(bodyKey, vars)}</p>
       </div>
       {result.duplicate && <p className="rounded-lg border border-line p-3 text-[13px] text-fg-muted">{t("result.duplicate")}</p>}
       <dl className="divide-y divide-line rounded-lg border border-line text-sm">

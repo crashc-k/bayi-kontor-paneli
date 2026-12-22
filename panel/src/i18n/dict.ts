@@ -115,6 +115,7 @@ export const tr = {
 
   "result.SUCCESS.title": "Yükleme başarılı",
   "result.SUCCESS.body": "{amount} tutarındaki yükleme {phone} numarasına yapıldı.",
+  "result.SUCCESS.bodyDigital": "{amount} tutarındaki yükleme {phone} hesabına/ID'sine yapıldı.",
   "result.FAILED.title": "Yükleme yapılamadı, tutar iade edildi",
   "result.FAILED.body": "Operatör işlemi reddetti. {amount} bakiyenize geri yüklendi; yeni bir deneme yapabilirsiniz.",
   "result.UNKNOWN_PENDING.title": "Sonuç bekleniyor",
@@ -404,6 +405,7 @@ export const en: Record<DictKey, string> = {
   "confirm.insufficient": "Insufficient balance for this top-up.",
   "result.SUCCESS.title": "Top-up successful",
   "result.SUCCESS.body": "{amount} was sent to {phone}.",
+  "result.SUCCESS.bodyDigital": "{amount} was sent to account/ID {phone}.",
   "result.FAILED.title": "Top-up failed, amount refunded",
   "result.FAILED.body": "The operator rejected it. {amount} was returned to your balance; you can try again.",
   "result.UNKNOWN_PENDING.title": "Awaiting result",
