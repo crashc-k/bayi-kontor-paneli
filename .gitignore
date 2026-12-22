@@ -7,3 +7,4 @@ node_modules/
 *.tsbuildinfo
 .claude/settings.local.json
 KONTROL-RAPORU.md
+.neon
