@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
+import { OfflineBanner } from "@/components/shell/OfflineBanner";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { cx, Skeleton } from "@/components/ui/primitives";
 import type { DictKey } from "@/i18n/dict";
@@ -19,6 +20,7 @@ const NAV: { href: string; label: DictKey; icon: IconName }[] = [
   { href: "/international", label: "nav.international", icon: "globe" },
   { href: "/digital", label: "nav.digital", icon: "gamepad" },
   { href: "/transactions", label: "nav.transactions", icon: "list" },
+  { href: "/status", label: "nav.status", icon: "activity" },
   { href: "/wallet", label: "nav.wallet", icon: "wallet" },
   { href: "/reports", label: "nav.reports", icon: "barChart" },
   { href: "/settings", label: "nav.settings", icon: "settings" },
@@ -133,6 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onMenu={() => setMobileOpen(true)} />
+        <OfflineBanner />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
           {children}
         </main>

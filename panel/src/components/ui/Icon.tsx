@@ -28,6 +28,7 @@ const PATHS: Record<string, string> = {
   gamepad: "M6 11h4m-2-2v4m7-1h.01M18 10h.01M7 6h10a4 4 0 0 1 3.9 4.9l-1 4.5A3 3 0 0 1 17 17.8a2.5 2.5 0 0 1-2-1l-1-1.3h-4l-1 1.3a2.5 2.5 0 0 1-2 1 3 3 0 0 1-2.9-2.4l-1-4.5A4 4 0 0 1 7 6z",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
   barChart: "M4 20h16M7 16v-5M12 16V7M17 16v-8",
+  activity: "M3 12h4l3-7 4 14 3-7h4",
 };
 
 export type IconName = keyof typeof PATHS;
