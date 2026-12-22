@@ -1,5 +1,6 @@
 import { getWalletStatement } from "@shared/features";
-import { currentUserId, pool } from "@/server/bootstrap";
+import { pool } from "@/server/bootstrap";
+import { requireUser } from "@/server/auth";
 import { errorResponse, json, optInt } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const userId = await currentUserId();
+    const userId = (await requireUser(req)).id;
     const sp = new URL(req.url).searchParams;
     const st = await getWalletStatement(userId, {
       from: sp.get("from") || undefined,

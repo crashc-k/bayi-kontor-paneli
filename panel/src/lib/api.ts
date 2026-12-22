@@ -83,6 +83,13 @@ export type DepositRequest = {
 };
 export type DepositResult = { duplicate: boolean; request: DepositRequest };
 
+export type AuthUser = {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+};
+
 export type TaxType = "OZEL_MATRAH" | "KDV_20" | "YURTDISI";
 export type AccountingTaxBucket = {
   taxType: TaxType;
@@ -151,6 +158,14 @@ function txParams(p: TxQuery & { limit?: number; offset?: number }) {
 }
 
 export const api = {
+  me: () => request<{ user: AuthUser }>("/api/auth/me"),
+  login: (body: { email: string; password: string }) =>
+    request<{ user: AuthUser }>("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   dashboard: () => request<Dashboard>("/api/dashboard"),
   packages: (p: { type?: "domestic" | "international" | "digital"; country?: string; operator?: string }) =>
     request<{ packages: Pkg[] }>(`/api/packages${qs(p)}`),

@@ -1,4 +1,5 @@
-import { pool, ensureReady } from "@/server/bootstrap";
+import { pool } from "@/server/bootstrap";
+import { requireUser } from "@/server/auth";
 import { ApiError, errorResponse, json } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 // type: domestic = TR (EPIN hariç); international = TR dışı (EPIN hariç); digital = EPIN. Maliyet fiyatı dışarı verilmez.
 export async function GET(req: Request) {
   try {
-    await ensureReady();
+    await requireUser(req);
     const sp = new URL(req.url).searchParams;
     const type = sp.get("type");
     const country = sp.get("country");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { Icon } from "@/components/ui/Icon";
@@ -149,7 +150,9 @@ function RequestsCard({
   reqs: ReturnType<typeof useAsync<{ requests: DepositRequest[] }>>;
   onApproved: (approvedId: string) => void;
 }) {
+  const { user } = useAuth();
   const { t, lang } = usePrefs();
+  const canApprove = user?.role === "ADMIN";
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const approve = async (id: string) => {
@@ -192,7 +195,7 @@ function RequestsCard({
                 >
                   {t(`wal.status.${r.status}` as DictKey)}
                 </span>
-                {IS_DEV && r.status === "PENDING" && (
+                {canApprove && r.status === "PENDING" && (
                   <Button size="sm" onClick={() => approve(r.id)} disabled={busyId !== null}>
                     {busyId === r.id ? t("wal.approving") : t("wal.approveDemo")}
                   </Button>
@@ -202,7 +205,7 @@ function RequestsCard({
           ))}
         </ul>
       )}
-      {IS_DEV && <p className="border-t border-line px-4 py-2 text-xs text-fg-subtle">{t("wal.approveNote")}</p>}
+      {canApprove && IS_DEV && <p className="border-t border-line px-4 py-2 text-xs text-fg-subtle">{t("wal.approveNote")}</p>}
       {error !== null && (
         <p role="alert" className="m-3 flex items-start gap-2 rounded-lg bg-err-soft p-3 text-[13px] text-err">
           <Icon name="alert" className="mt-0.5" />

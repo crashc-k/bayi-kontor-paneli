@@ -1,6 +1,5 @@
 import { reconcileStuckTransactions, type ProviderStatus } from "@shared/recovery";
-import { ensureReady } from "@/server/bootstrap";
-import { requireDevOrLocal } from "@/server/guards";
+import { requireAdmin } from "@/server/auth";
 import { ApiError, errorResponse, json, readJsonOptional } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -10,8 +9,7 @@ export const dynamic = "force-dynamic";
 // providerMode (simüle sağlayıcı yanıtı) yalnız NODE_ENV!=production iken kabul edilir.
 export async function POST(req: Request) {
   try {
-    requireDevOrLocal();
-    await ensureReady();
+    await requireAdmin(req);
     const body = await readJsonOptional(req); // boş gövde serbest, bozuk JSON 400
     const opts: Parameters<typeof reconcileStuckTransactions>[0] = {};
     if (body.pendingOlderThanMinutes !== undefined) {

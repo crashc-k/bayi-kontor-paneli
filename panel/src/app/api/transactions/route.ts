@@ -1,5 +1,5 @@
 import { getTransactionHistory } from "@shared/features";
-import { currentUserId } from "@/server/bootstrap";
+import { requireUser } from "@/server/auth";
 import { ApiError, errorResponse, json, optInt } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ function csvCell(v: unknown): string {
 
 export async function GET(req: Request) {
   try {
-    const userId = await currentUserId();
+    const userId = (await requireUser(req)).id;
     const sp = new URL(req.url).searchParams;
     // status: tek değer ya da virgüllü liste (SUCCESS,PENDING,UNKNOWN_PENDING)
     const statusRaw = sp.get("status") || "";

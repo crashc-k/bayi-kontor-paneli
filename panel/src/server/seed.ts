@@ -1,6 +1,8 @@
 import { pool } from "@shared/db";
+import { hashPassword } from "./auth";
 
 export const DEALER_EMAIL = "test-bayi@panel.local";
+export const ADMIN_EMAIL = "admin@panel.local";
 
 // provider, ülke, operatör, dış paket id, başlık, maliyet, satış, kategori
 type Cat = "VOICE" | "SMS" | "DATA" | "MIXED" | "TOPUP" | "EPIN";
@@ -59,6 +61,18 @@ export async function seedPanelData(): Promise<void> {
   const u = await pool.query(`SELECT id FROM users WHERE email = $1`, [DEALER_EMAIL]);
   if (u.rowCount === 0) throw new Error("SEED: test bayisi yok (setup çalışmadı)");
   const userId = u.rows[0].id as string;
+
+  // Yalnız yerel/demo veritabanı: şifre atanmamışsa demo giriş bilgilerini doldur.
+  await pool.query(
+    `UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash IS NULL`,
+    [hashPassword(process.env.DEMO_DEALER_PASSWORD || "bayi1234"), userId]
+  );
+  await pool.query(
+    `INSERT INTO users (email, full_name, role, password_hash)
+     VALUES ($1, 'Panel Yöneticisi', 'ADMIN', $2)
+     ON CONFLICT (email) DO NOTHING`,
+    [ADMIN_EMAIL, hashPassword(process.env.DEMO_ADMIN_PASSWORD || "admin1234")]
+  );
 
   const existing = await pool.query(`SELECT COUNT(*)::int AS c FROM transactions WHERE user_id = $1`, [userId]);
   if (existing.rows[0].c > 0) return; // zaten tohumlanmış; bakiye/işlemler ezilmez

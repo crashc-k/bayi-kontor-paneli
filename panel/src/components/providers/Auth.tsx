@@ -1,0 +1,91 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useState } from "react";
+import { SummaryProvider } from "@/components/providers/Summary";
+import { AppShell } from "@/components/shell/AppShell";
+import { api, ApiFailure, type AuthUser } from "@/lib/api";
+
+type AuthCtx = {
+  user: AuthUser | null;
+  loading: boolean;
+  setUser: (u: AuthUser | null) => void;
+  logout: () => Promise<void>;
+};
+
+const Ctx = createContext<AuthCtx | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  const isLogin = pathname === "/login";
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .me()
+      .then((r) => {
+        if (!alive) return;
+        setUser(r.user);
+        setChecked(true);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        if (e instanceof ApiFailure && e.status === 401) setUser(null);
+        setChecked(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!checked) return;
+    if (!user && !isLogin) router.replace("/login");
+    if (user && isLogin) router.replace("/");
+  }, [checked, user, isLogin, router]);
+
+  const logout = async () => {
+    await api.logout().catch(() => undefined);
+    setUser(null);
+    router.replace("/login");
+  };
+
+  if (isLogin) {
+    return (
+      <Ctx.Provider value={{ user, loading: !checked, setUser, logout }}>
+        {children}
+      </Ctx.Provider>
+    );
+  }
+
+  if (!checked || !user) {
+    return (
+      <Ctx.Provider value={{ user, loading: true, setUser, logout }}>
+        <div className="grid min-h-dvh place-items-center bg-bg text-sm text-fg-muted">
+          <div className="flex items-center gap-2.5">
+            <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-accent border-r-transparent" />
+            <span>Oturum kontrol ediliyor…</span>
+          </div>
+        </div>
+      </Ctx.Provider>
+    );
+  }
+
+  return (
+    <Ctx.Provider value={{ user, loading: false, setUser, logout }}>
+      <SummaryProvider>
+        <AppShell>{children}</AppShell>
+      </SummaryProvider>
+    </Ctx.Provider>
+  );
+}
+
+export function useAuth() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useAuth: AuthProvider yok");
+  return c;
+}

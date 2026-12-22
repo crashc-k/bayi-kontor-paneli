@@ -1,5 +1,5 @@
 import { createDepositRequest, listDepositRequests } from "@shared/features";
-import { currentUserId } from "@/server/bootstrap";
+import { requireUser } from "@/server/auth";
 import { shapeRequest } from "@/server/deposits";
 import { ApiError, errorResponse, json, readJson, reqKey, reqString } from "@/server/http";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // kredi yalnız yönetici onayında (POST /api/admin/deposits/{id}/approve) verilir.
 export async function POST(req: Request) {
   try {
-    const userId = await currentUserId();
+    const userId = (await requireUser(req)).id;
     const body = await readJson(req);
     const amount = body.amount;
     if (typeof amount !== "string" && typeof amount !== "number") throw new ApiError(400, "INVALID_AMOUNT");
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
 // Kendi taleplerim: ?status=PENDING|APPROVED|REJECTED (isteğe bağlı) -> { requests[] }
 export async function GET(req: Request) {
   try {
-    const userId = await currentUserId();
+    const userId = (await requireUser(req)).id;
     const status = new URL(req.url).searchParams.get("status") || undefined;
     if (status && !["PENDING", "APPROVED", "REJECTED"].includes(status)) throw new ApiError(400, "INVALID_STATUS");
     const rows = await listDepositRequests({ userId, status, limit: 100 });

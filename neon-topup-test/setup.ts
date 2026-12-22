@@ -109,6 +109,16 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS transaction_events_tx_idx ON transaction_events (transaction_id, created_at);
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+      CREATE TABLE IF NOT EXISTS user_sessions (
+          token_hash TEXT PRIMARY KEY,
+          user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          expires_at TIMESTAMPTZ NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS user_sessions_user_idx ON user_sessions (user_id);
+      CREATE INDEX IF NOT EXISTS user_sessions_expires_idx ON user_sessions (expires_at);
     `);
 
     // Test Bayisi ve Cüzdanı Ekle

@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AuthProvider } from "@/components/providers/Auth";
 import { PrefsProvider } from "@/components/providers/Prefs";
-import { SummaryProvider } from "@/components/providers/Summary";
-import { AppShell } from "@/components/shell/AppShell";
 import "./globals.css";
 
 // latin-ext: Türkçe karakterler (ğ, ş, İ, ı) aynı yazı tipinde çizilsin.
@@ -32,9 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <PrefsProvider>
-          <SummaryProvider>
-            <AppShell>{children}</AppShell>
-          </SummaryProvider>
+          <AuthProvider>{children}</AuthProvider>
         </PrefsProvider>
       </body>
     </html>

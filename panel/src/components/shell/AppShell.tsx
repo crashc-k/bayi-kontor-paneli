@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -140,6 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function TopBar({ onMenu }: { onMenu: () => void }) {
+  const { user, logout } = useAuth();
   const { t, lang, resolvedTheme, setTheme } = usePrefs();
   const summary = useSummary();
   const router = useRouter();
@@ -254,6 +256,18 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
         >
           <Icon name={resolvedTheme === "dark" ? "sun" : "moon"} className="size-5" />
         </button>
+
+        {user && (
+          <button
+            type="button"
+            onClick={() => void logout()}
+            title={`${user.fullName} (${user.role}) — ${t("auth.logout")}`}
+            aria-label={t("auth.logout")}
+            className="rounded-md p-2 text-fg-muted hover:bg-surface-2 hover:text-err"
+          >
+            <Icon name="logout" className="size-5" />
+          </button>
+        )}
       </div>
     </header>
   );

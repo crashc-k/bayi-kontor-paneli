@@ -134,6 +134,9 @@ export const tr = {
   "err.INSUFFICIENT_BALANCE": "Bakiye yetersiz. Bakiye sayfasından havale bildirimi yapabilirsiniz.",
   "err.INVALID_PHONE": "Telefon numarası geçersiz.",
   "err.INVALID_TARGET_ID": "Hedef ID geçersiz (3-40 karakter).",
+  "err.INVALID_CREDENTIALS": "E-posta veya şifre hatalı.",
+  "err.UNAUTHORIZED": "Oturum açmanız gerekiyor.",
+  "err.FORBIDDEN": "Bu işlem için yönetici yetkisi gerekiyor.",
   "err.PACKAGE_NOT_FOUND": "Paket bulunamadı ya da satıştan kaldırıldı.",
   "err.IDEMPOTENCY_KEY_CONFLICT": "Bu istek şu an işleniyor. Birkaç saniye sonra yeniden deneyin.",
   "err.IDEMPOTENCY_KEY_REUSE": "İstek anahtarı farklı bir işlem için kullanılmış. Sayfayı yenileyip yeniden başlayın.",
@@ -296,6 +299,14 @@ export const tr = {
   "dig.targetInvalid": "Geçerli bir oyuncu / hesap ID girin (3-40 karakter).",
   "dig.empty": "Bu platformda aktif dijital paket yok.",
   "dig.taxNote": "Bu ürünler KDV %20 (KDV_20) etiketiyle SMMM raporunda ayrı izlenir.",
+
+  "auth.subtitle": "Devam etmek için bayi hesabınızla giriş yapın",
+  "auth.email": "E-posta",
+  "auth.password": "Şifre",
+  "auth.submit": "Giriş yap",
+  "auth.submitting": "Giriş yapılıyor…",
+  "auth.logout": "Çıkış yap",
+  "auth.devTitle": "Yerel geliştirme hesapları (yalnız dev modunda)",
 } as const;
 
 export type DictKey = keyof typeof tr;
@@ -423,6 +434,9 @@ export const en: Record<DictKey, string> = {
   "err.INSUFFICIENT_BALANCE": "Insufficient balance. Submit a bank transfer notice on the Balance page.",
   "err.INVALID_PHONE": "Invalid phone number.",
   "err.INVALID_TARGET_ID": "Invalid target ID (3-40 characters).",
+  "err.INVALID_CREDENTIALS": "Invalid email or password.",
+  "err.UNAUTHORIZED": "Please sign in to continue.",
+  "err.FORBIDDEN": "Administrator access is required.",
   "err.PACKAGE_NOT_FOUND": "Package not found or no longer sold.",
   "err.IDEMPOTENCY_KEY_CONFLICT": "This request is being processed. Try again in a few seconds.",
   "err.IDEMPOTENCY_KEY_REUSE": "Request key was used for a different operation. Reload and start again.",
@@ -579,6 +593,14 @@ export const en: Record<DictKey, string> = {
   "dig.targetInvalid": "Enter a valid player / account ID (3-40 characters).",
   "dig.empty": "No active digital packages for this platform.",
   "dig.taxNote": "These items are tracked separately under VAT 20% (KDV_20) in the accountant report.",
+
+  "auth.subtitle": "Sign in with your dealer account to continue",
+  "auth.email": "Email",
+  "auth.password": "Password",
+  "auth.submit": "Sign in",
+  "auth.submitting": "Signing in…",
+  "auth.logout": "Sign out",
+  "auth.devTitle": "Local development accounts (dev mode only)",
 };
 
 export const dictionaries = { tr, en } as const;

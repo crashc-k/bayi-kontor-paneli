@@ -1,6 +1,5 @@
 import { getAccountingReport } from "@shared/features";
-import { ensureReady } from "@/server/bootstrap";
-import { requireDevOrLocal } from "@/server/guards";
+import { requireAdmin } from "@/server/auth";
 import { ApiError, errorResponse, json } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -27,8 +26,7 @@ function csvResponse(filename: string, cols: readonly string[], rows: Record<str
 // Yönetici / SMMM muhasebe raporu ucu. Üretimde gerçek auth gelene kadar 403 ADMIN_DISABLED.
 export async function GET(req: Request) {
   try {
-    requireDevOrLocal();
-    await ensureReady();
+    await requireAdmin(req);
 
     const sp = new URL(req.url).searchParams;
     const from = sp.get("from") || undefined;
