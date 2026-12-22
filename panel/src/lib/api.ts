@@ -77,11 +77,19 @@ export type DepositRequest = {
   amount: string;
   bankReference: string;
   status: "PENDING" | "APPROVED" | "REJECTED";
+  receiptData?: string | null;
   createdAt: string;
   decidedAt: string | null;
   decidedNote: string | null;
+  userEmail?: string;
 };
 export type DepositResult = { duplicate: boolean; request: DepositRequest };
+
+export type ProviderStatusItem = {
+  code: string;
+  configured: boolean;
+  mode: string;
+};
 
 export type AuthUser = {
   id: string;
@@ -184,7 +192,14 @@ export const api = {
   // Yalnız dev/yerel: yönetici onayı (demo düğmesi). Üretimde uç 403 döner.
   approveDeposit: (id: string) =>
     request<{ request: DepositRequest; balanceAfter: string }>(`/api/admin/deposits/${encodeURIComponent(id)}/approve`, { method: "POST" }),
-  deposit: (body: { amount: string; bankReference: string; idempotencyKey: string }) =>
+  rejectDeposit: (id: string, note?: string) =>
+    request<{ request: DepositRequest }>(`/api/admin/deposits/${encodeURIComponent(id)}/reject`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(note ? { note } : {}),
+    }),
+  providers: () => request<{ providers: ProviderStatusItem[] }>("/api/admin/providers"),
+  deposit: (body: { amount: string; bankReference: string; idempotencyKey: string; receiptData?: string | null }) =>
     request<DepositResult>("/api/wallet/deposit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

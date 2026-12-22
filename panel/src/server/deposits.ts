@@ -1,5 +1,5 @@
 type Row = {
-  id: string; amount: string; bank_reference: string; status: string;
+  id: string; amount: string; bank_reference: string; status: string; receipt_data?: string | null;
   created_at: Date | string; decided_at: Date | string | null; decided_note: string | null; user_email?: string;
 };
 
@@ -10,6 +10,7 @@ export function shapeRequest(r: Row) {
     amount: r.amount,
     bankReference: r.bank_reference,
     status: r.status as "PENDING" | "APPROVED" | "REJECTED",
+    receiptData: r.receipt_data ?? null,
     createdAt: r.created_at,
     decidedAt: r.decided_at,
     decidedNote: r.decided_note,

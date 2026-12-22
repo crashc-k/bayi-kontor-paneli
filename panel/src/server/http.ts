@@ -42,9 +42,9 @@ export function errorResponse(err: unknown) {
   return json({ error: { code: "INTERNAL_ERROR", message: "Beklenmeyen sunucu hatası" } }, 500);
 }
 
-export async function readJson(req: Request): Promise<Record<string, unknown>> {
+export async function readJson(req: Request, maxBytes = 10_000): Promise<Record<string, unknown>> {
   const len = Number(req.headers.get("content-length") ?? 0);
-  if (len > 10_000) throw new ApiError(413, "BODY_TOO_LARGE");
+  if (len > maxBytes) throw new ApiError(413, "BODY_TOO_LARGE");
   let body: unknown;
   try {
     body = await req.json();

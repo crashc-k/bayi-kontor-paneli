@@ -168,6 +168,20 @@ function RequestsCard({
       onApproved(id); // durum her durumda yeniden okunur (ikinci onay reddedilmiş olabilir)
     }
   };
+  const reject = async (id: string) => {
+    if (busyId) return;
+    const note = window.prompt(t("wal.rejectPrompt")) ?? "";
+    setBusyId(id);
+    setError(null);
+    try {
+      await api.rejectDeposit(id, note.trim() || undefined);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusyId(null);
+      onApproved(id);
+    }
+  };
   const list = reqs.data?.requests ?? [];
   return (
     <Card title={t("wal.requests")} id="deposit-requests" bodyClass="p-0">
@@ -184,7 +198,19 @@ function RequestsCard({
               <div className="min-w-0">
                 <p className="num font-semibold">{money(r.amount, lang)}</p>
                 <p className="truncate font-mono text-xs text-fg-muted">{r.bankReference}</p>
+                {r.userEmail && canApprove && <p className="truncate text-xs text-fg-subtle">{r.userEmail}</p>}
                 <p className="num text-xs text-fg-subtle">{dateTime(r.createdAt, lang)}</p>
+                {r.receiptData && (
+                  <a
+                    href={r.receiptData}
+                    download={`dekont-${r.bankReference}`}
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                  >
+                    <Icon name="download" className="size-3" />
+                    {t("wal.viewReceipt")}
+                  </a>
+                )}
+                {r.decidedNote && <p className="mt-0.5 text-xs text-fg-muted">{r.decidedNote}</p>}
               </div>
               <div className="flex flex-col items-end gap-1.5">
                 <span
@@ -196,9 +222,14 @@ function RequestsCard({
                   {t(`wal.status.${r.status}` as DictKey)}
                 </span>
                 {canApprove && r.status === "PENDING" && (
-                  <Button size="sm" onClick={() => approve(r.id)} disabled={busyId !== null}>
-                    {busyId === r.id ? t("wal.approving") : t("wal.approveDemo")}
-                  </Button>
+                  <div className="flex gap-1.5">
+                    <Button size="sm" onClick={() => approve(r.id)} disabled={busyId !== null}>
+                      {busyId === r.id ? t("wal.approving") : t("wal.approveDemo")}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => reject(r.id)} disabled={busyId !== null}>
+                      {t("wal.reject")}
+                    </Button>
+                  </div>
                 )}
               </div>
             </li>
@@ -228,6 +259,8 @@ function DepositForm({
   const { t, lang } = usePrefs();
   const [amount, setAmount] = useState("");
   const [ref, setRef] = useState("");
+  const [receiptData, setReceiptData] = useState<string | null>(null);
+  const [receiptName, setReceiptName] = useState<string | null>(null);
   const [touched, setTouched] = useState({ amount: false, ref: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -249,11 +282,13 @@ function DepositForm({
     setError(null);
     setOk(null);
     try {
-      const r = await api.deposit({ amount: parsed, bankReference: ref.trim(), idempotencyKey: keyRef.current.key });
+      const r = await api.deposit({ amount: parsed, bankReference: ref.trim(), idempotencyKey: keyRef.current.key, receiptData });
       setOk(r);
       keyRef.current = null;
       setAmount("");
       setRef("");
+      setReceiptData(null);
+      setReceiptName(null);
       setTouched({ amount: false, ref: false });
       onDone();
     } catch (err) {
@@ -293,6 +328,34 @@ function DepositForm({
             aria-describedby={refErr ? "d-ref-err" : "d-ref-hint"}
             className={`${inputCls} font-mono`}
           />
+        </Field>
+
+        <Field id="d-receipt" label={t("wal.receiptLabel")} hint={t("wal.receiptHint")}>
+          <input
+            id="d-receipt"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,application/pdf"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) {
+                setReceiptData(null);
+                setReceiptName(null);
+                return;
+              }
+              if (file.size > 300 * 1024) {
+                setError(new ApiFailure("INVALID_RECEIPT", t("wal.receiptTooBig"), 400));
+                e.target.value = "";
+                return;
+              }
+              setError(null);
+              setReceiptName(file.name);
+              const reader = new FileReader();
+              reader.onload = () => setReceiptData(typeof reader.result === "string" ? reader.result : null);
+              reader.readAsDataURL(file);
+            }}
+            className="block w-full text-xs text-fg-muted file:mr-3 file:rounded-md file:border file:border-line-strong file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-fg hover:file:bg-surface"
+          />
+          {receiptName && <p className="mt-1 text-xs text-ok">{receiptName}</p>}
         </Field>
 
         <div aria-live="polite">

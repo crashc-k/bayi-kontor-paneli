@@ -5,33 +5,39 @@ import { ApiError, errorResponse, json, readJson, reqString } from "@/server/htt
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Basit bellek içi deneme sınırı: aynı IP+eposta 15 dk içinde en çok 10 başarısız deneme.
-const WINDOW_MS = 15 * 60 * 1000;
+// Kalıcı (PostgreSQL) giriş deneme sınırı: aynı IP+eposta 15 dk içinde en çok 10 hatalı deneme.
+// Sunucu yeniden başlasa ya da serverless örnek değişse bile sıfırlanmaz.
+const WINDOW_MINUTES = 15;
 const MAX_ATTEMPTS = 10;
-const attempts = new Map<string, { count: number; resetAt: number }>();
 
 function rateKey(req: Request, email: string): string {
   const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   return `${fwd}|${email}`;
 }
 
-function checkRateLimit(key: string) {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (entry && entry.resetAt > now && entry.count >= MAX_ATTEMPTS) {
+async function checkRateLimit(key: string) {
+  const r = await pool.query(
+    `SELECT count, reset_at FROM login_attempts WHERE key = $1 AND reset_at > NOW()`,
+    [key]
+  );
+  if (r.rowCount && r.rowCount > 0 && Number(r.rows[0].count) >= MAX_ATTEMPTS) {
     throw new ApiError(429, "TOO_MANY_ATTEMPTS", "Çok fazla hatalı giriş denemesi. Lütfen 15 dakika sonra tekrar deneyin.");
   }
-  if (entry && entry.resetAt <= now) attempts.delete(key);
 }
 
-function recordFailure(key: string) {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    attempts.set(key, { count: 1, resetAt: now + WINDOW_MS });
-  } else {
-    entry.count += 1;
-  }
+async function recordFailure(key: string) {
+  await pool.query(
+    `INSERT INTO login_attempts (key, count, reset_at)
+     VALUES ($1, 1, NOW() + INTERVAL '${WINDOW_MINUTES} minutes')
+     ON CONFLICT (key) DO UPDATE SET
+       count = CASE WHEN login_attempts.reset_at <= NOW() THEN 1 ELSE login_attempts.count + 1 END,
+       reset_at = CASE WHEN login_attempts.reset_at <= NOW() THEN NOW() + INTERVAL '${WINDOW_MINUTES} minutes' ELSE login_attempts.reset_at END`,
+    [key]
+  );
+}
+
+async function clearFailures(key: string) {
+  await pool.query(`DELETE FROM login_attempts WHERE key = $1`, [key]);
 }
 
 export async function POST(req: Request) {
@@ -41,10 +47,10 @@ export async function POST(req: Request) {
     const email = reqString(body.email, "email", 200).toLowerCase();
     const password = typeof body.password === "string" ? body.password : "";
     const rKey = rateKey(req, email);
-    checkRateLimit(rKey);
+    await checkRateLimit(rKey);
 
     if (!password || password.length > 200) {
-      recordFailure(rKey);
+      await recordFailure(rKey);
       throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
     }
 
@@ -53,16 +59,16 @@ export async function POST(req: Request) {
       [email]
     );
     if (r.rowCount === 0) {
-      recordFailure(rKey);
+      await recordFailure(rKey);
       throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
     }
     const u = r.rows[0];
     if (!verifyPassword(password, u.password_hash as string | null)) {
-      recordFailure(rKey);
+      await recordFailure(rKey);
       throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
     }
 
-    attempts.delete(rKey);
+    await clearFailures(rKey);
     const { token, maxAgeSeconds } = await createSession(u.id as string);
     const res = json({
       user: { id: u.id, email: u.email, fullName: u.full_name, role: u.role },

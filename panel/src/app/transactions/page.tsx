@@ -11,14 +11,13 @@ import { Button, Card, Chip, Empty, ErrorState, Field, inputCls, Loading, PageHe
 import { api, type Tx } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 
-type StatusFilter = "all" | "SUCCESS" | "PROCESSING" | "REFUND" | "FAILED";
+type StatusFilter = "all" | "SUCCESS" | "PROCESSING" | "FAILED";
 const PAGE = 25;
 
-// Süzgeç çipi -> API sorgusu. "İade edildi" = FAILED + REFUND ledger kaydı (ayrı CANCELLED durumu yok).
+// Süzgeç çipi -> API sorgusu. Hatalı işlemler otomatik iade edilir (FAILED).
 function statusQuery(s: StatusFilter): { status?: string; refunded?: boolean } {
   if (s === "SUCCESS") return { status: "SUCCESS" };
   if (s === "PROCESSING") return { status: "PENDING,UNKNOWN_PENDING" };
-  if (s === "REFUND") return { status: "FAILED", refunded: true };
   if (s === "FAILED") return { status: "FAILED" };
   return {};
 }
@@ -48,7 +47,7 @@ function TransactionsInner() {
 
   const initStatus = sp.get("status");
   const [status, setStatus] = useState<StatusFilter>(
-    initStatus === "SUCCESS" || initStatus === "PROCESSING" || initStatus === "REFUND" || initStatus === "FAILED" ? initStatus : "all"
+    initStatus === "SUCCESS" || initStatus === "PROCESSING" || initStatus === "FAILED" ? initStatus : initStatus === "REFUND" ? "FAILED" : "all"
   );
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -115,7 +114,6 @@ function TransactionsInner() {
     { id: "all", label: t("common.all") },
     { id: "SUCCESS", label: t("tx.filter.SUCCESS") },
     { id: "PROCESSING", label: t("tx.filter.PROCESSING") },
-    { id: "REFUND", label: t("tx.filter.REFUND") },
     { id: "FAILED", label: t("tx.filter.FAILED") },
   ];
 

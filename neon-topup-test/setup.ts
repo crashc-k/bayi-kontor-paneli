@@ -94,12 +94,14 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
           bank_reference TEXT NOT NULL,
           idempotency_key TEXT UNIQUE NOT NULL,
           status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','REJECTED')),
+          receipt_data TEXT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           decided_at TIMESTAMPTZ,
           decided_note TEXT
       );
       CREATE UNIQUE INDEX IF NOT EXISTS wallet_deposit_requests_ref_uq
         ON wallet_deposit_requests (user_id, upper(bank_reference)) WHERE status IN ('PENDING','APPROVED');
+      ALTER TABLE wallet_deposit_requests ADD COLUMN IF NOT EXISTS receipt_data TEXT;
       CREATE INDEX IF NOT EXISTS wallet_deposit_requests_status_idx ON wallet_deposit_requests (status, created_at);
       CREATE TABLE IF NOT EXISTS transaction_events (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -119,6 +121,11 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
       );
       CREATE INDEX IF NOT EXISTS user_sessions_user_idx ON user_sessions (user_id);
       CREATE INDEX IF NOT EXISTS user_sessions_expires_idx ON user_sessions (expires_at);
+      CREATE TABLE IF NOT EXISTS login_attempts (
+          key TEXT PRIMARY KEY,
+          count INTEGER NOT NULL DEFAULT 0,
+          reset_at TIMESTAMPTZ NOT NULL
+      );
     `);
 
     // Test Bayisi ve Cüzdanı Ekle

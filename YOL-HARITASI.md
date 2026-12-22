@@ -16,15 +16,15 @@
 ### `cp-11-operasyon-ve-guvenlik` (1. Öncelik — Başlangıç Noktası)
 | Kod | Özellik | Kapsam / Not |
 |---|---|---|
-| **2.2** | Havale reddetme arayüzü & dekont | `wallet/page.tsx` içine yönetici **Reddet** (gerekçeli) butonu + bayiye dekont yükleme alanı |
+| **2.2** | Havale reddetme arayüzü & dekont | `[x]` `cp-11-somut-eksikler` — `wallet/page.tsx` Reddet (gerekçeli) + dekont yükleme (PNG/JPG/WEBP/PDF ≤300 KB) |
 | **2.4** | Yönetici işlem günlüğü (Audit Log) | Onay, red, manuel iade ve yeni kullanıcı açma hareketlerini `admin_audit_logs` tablosuna kimin/ne zaman/neden yaptığıyla kalıcı kaydet |
-| **2.1** | Otomatik mutabakat zamanlayıcısı (Cron) | Belirsiz (`UNKNOWN_PENDING`) ve takılı `PENDING` işlemleri düzenli aralıklarla sağlayıcıya otomatik sorup çözen güvenli cron ucu (`CRON_SECRET` korumalı + Vercel Cron) |
-| **2.6** | Canlı sağlayıcı durum ekranı | Ayarlar'da `GET /api/admin/providers` bilgisini gerçek olarak bağla (`BEST_KONTOR`, `ASIA_TELECOM`, `RELOADLY`) |
+| **2.1** | Otomatik mutabakat zamanlayıcısı (Cron) | `[x]` `cp-11-somut-eksikler` — `GET/POST /api/cron/reconcile` (`CRON_SECRET`) + `panel/vercel.json` (her 5 dk) |
+| **2.6** | Canlı sağlayıcı durum ekranı | `[x]` `cp-11-somut-eksikler` — Ayarlar'da `GET /api/admin/providers` canlı bağlı/ayarlanmadı durumu |
 
 ### `cp-12-giris-guvenlik-ve-kur`
 | Kod | Özellik | Kapsam / Not |
 |---|---|---|
-| **2.5** | 2FA & kalıcı giriş koruması | `login` deneme sınırını bellekten DB'ye taşı (yeniden başlayınca sıfırlanmasın) + yönetici hesapları için isteğe bağlı 2 adımlı doğrulama (TOTP) |
+| **2.5** | 2FA & kalıcı giriş koruması | Kalıcı DB deneme sınırı `[x]` (`login_attempts`, `cp-11-somut-eksikler`); yönetici 2FA (TOTP) sırada |
 | **1.4** | Döviz & kur bazlı otomatik fiyatlandırma | Yurt dışı paket maliyetlerini güncel kura göre otomatik TL satış fiyatına çevirme ve marj koruma |
 
 ### `cp-13-raporlama-ve-finans`

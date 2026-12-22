@@ -132,17 +132,19 @@ export interface DepositRequestRow {
   bank_reference: string;
   idempotency_key: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  receipt_data?: string | null;
   created_at: Date | string;
   decided_at: Date | string | null;
   decided_note: string | null;
 }
-const REQ_COLS = `id, user_id, amount::text AS amount, bank_reference, idempotency_key, status, created_at, decided_at, decided_note`;
+const REQ_COLS = `id, user_id, amount::text AS amount, bank_reference, idempotency_key, status, receipt_data, created_at, decided_at, decided_note`;
 
 export async function createDepositRequest(
   userId: string,
   amount: string | number,
   bankReference: string,
-  idempotencyKey: string
+  idempotencyKey: string,
+  receiptData?: string | null
 ): Promise<{ duplicate: boolean; request: DepositRequestRow }> {
   const amt = parseAmount(amount);
   const key = normKey(idempotencyKey);
@@ -180,9 +182,9 @@ export async function createDepositRequest(
     if (used.rowCount && used.rowCount > 0) throw new Error('DUPLICATE_BANK_REFERENCE');
 
     const ins = await client.query(
-      `INSERT INTO wallet_deposit_requests (user_id, amount, bank_reference, idempotency_key)
-       VALUES ($1, $2::numeric, $3, $4) RETURNING ${REQ_COLS}`,
-      [userId, amt, bankRef, key]
+      `INSERT INTO wallet_deposit_requests (user_id, amount, bank_reference, idempotency_key, receipt_data)
+       VALUES ($1, $2::numeric, $3, $4, $5) RETURNING ${REQ_COLS}`,
+      [userId, amt, bankRef, key, receiptData ?? null]
     );
     await client.query('COMMIT');
     return { duplicate: false, request: ins.rows[0] as DepositRequestRow };

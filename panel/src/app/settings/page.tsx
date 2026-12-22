@@ -9,8 +9,8 @@ import { api, ApiFailure, type TaxType } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useAsync } from "@/lib/useAsync";
 
-// Sağlayıcı adları seed verisindeki provider_code değerleri. Alanlar salt okunur yer tutucu: hiçbir şey kaydedilmez.
-const PROVIDERS = ["BEST_KONTOR", "ASIA_TELECOM"];
+// Sağlayıcı adları (canlı durum GET /api/admin/providers üzerinden çekilir; anahtarlar sunucuda ortam değişkeninde tutulur).
+const PROVIDERS = ["BEST_KONTOR", "ASIA_TELECOM", "RELOADLY"];
 
 // İstanbul gününe göre: from = gün başı, to = ertesi gün başı (API üst sınırı hariç tutar).
 const dayStart = (d: string) => (d ? `${d}T00:00:00+03:00` : undefined);
@@ -35,6 +35,9 @@ export default function SettingsPage() {
   const range = { from: dayStart(from), to: nextDayStart(to) };
   const acc = useAsync(() => api.accounting(range), [from, to]);
   const accDisabled = acc.error instanceof ApiFailure && acc.error.status === 403;
+  const prov = useAsync(() => api.providers(), []);
+  const provDisabled = prov.error instanceof ApiFailure && prov.error.status === 403;
+  const provMap = new Map((prov.data?.providers ?? []).map((x) => [x.code, x]));
 
   const seg = <T extends string>(name: string, value: T, options: { v: T; label: string }[], onChange: (v: T) => void) => (
     <fieldset>
@@ -80,31 +83,40 @@ export default function SettingsPage() {
           id="s-prov"
           action={
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg-muted">
-              <Icon name="lock" className="size-3.5" />
-              {t("set.notSaved")}
+              <Icon name={provDisabled ? "lock" : "check"} className="size-3.5" />
+              {provDisabled ? t("acc.badgeAdmin") : t("set.provLive")}
             </span>
           }
         >
           <p className="mb-4 text-[13px] text-fg-muted">{t("set.providersDesc")}</p>
-          <div className="space-y-4">
-            {PROVIDERS.map((p) => (
-              <div key={p} className="space-y-1.5">
-                <label htmlFor={`k-${p}`} className="block text-[13px] font-medium">
-                  {t("set.providerKey", { name: p })}
-                </label>
-                <input
-                  id={`k-${p}`}
-                  type="password"
-                  readOnly
-                  disabled
-                  value=""
-                  placeholder="••••••••••••••••"
-                  autoComplete="off"
-                  className={`${inputCls} font-mono disabled:cursor-not-allowed disabled:bg-surface-2`}
-                />
-              </div>
-            ))}
-          </div>
+          {provDisabled ? (
+            <p className="rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
+              {t("acc.disabled")}
+            </p>
+          ) : (
+            <ul className="divide-y divide-line rounded-lg border border-line">
+              {PROVIDERS.map((code) => {
+                const st = provMap.get(code);
+                const connected = st?.configured ?? false;
+                return (
+                  <li key={code} className="flex items-center justify-between gap-3 px-3.5 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[13px] font-semibold">{code}</p>
+                      <p className="text-xs text-fg-subtle">{st ? `Mod: ${st.mode}` : t("common.loading")}</p>
+                    </div>
+                    <span
+                      className={cx(
+                        "whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium",
+                        connected ? "bg-ok-soft text-ok" : "bg-surface-2 text-fg-muted"
+                      )}
+                    >
+                      {connected ? t("set.provConnected") : t("set.provNotConnected")}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
 
         <Card
