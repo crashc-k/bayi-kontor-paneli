@@ -67,12 +67,22 @@ export async function seedPanelData(): Promise<void> {
     `UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash IS NULL`,
     [hashPassword(process.env.DEMO_DEALER_PASSWORD || "bayi1234"), userId]
   );
-  await pool.query(
+  const adminIns = await pool.query(
     `INSERT INTO users (email, full_name, role, password_hash)
      VALUES ($1, 'Panel Yöneticisi', 'ADMIN', $2)
-     ON CONFLICT (email) DO NOTHING`,
+     ON CONFLICT (email) DO NOTHING
+     RETURNING id`,
     [ADMIN_EMAIL, hashPassword(process.env.DEMO_ADMIN_PASSWORD || "admin1234")]
   );
+  const adminId =
+    (adminIns.rows[0]?.id as string | undefined) ??
+    ((await pool.query(`SELECT id FROM users WHERE email = $1`, [ADMIN_EMAIL])).rows[0]?.id as string | undefined);
+  if (adminId) {
+    await pool.query(
+      `INSERT INTO wallets (user_id, currency, balance) VALUES ($1, 'TRY', 0.00) ON CONFLICT (user_id) DO NOTHING`,
+      [adminId]
+    );
+  }
 
   const existing = await pool.query(`SELECT COUNT(*)::int AS c FROM transactions WHERE user_id = $1`, [userId]);
   if (existing.rows[0].c > 0) return; // zaten tohumlanmış; bakiye/işlemler ezilmez

@@ -78,15 +78,15 @@ export default function WalletPage() {
             <Empty text={t("wal.empty")} icon="wallet" />
           ) : (
             <div className="overflow-x-auto" aria-busy={st.loading}>
-              <table className="w-full min-w-[560px] text-sm">
+              <table className="w-full text-[13px]">
                 <caption className="sr-only">{t("wal.statement")}</caption>
                 <thead>
                   <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-fg-subtle">
-                    <th scope="col" className="px-4 py-2.5 font-medium">{t("wal.col.date")}</th>
-                    <th scope="col" className="px-4 py-2.5 font-medium">{t("wal.col.type")}</th>
-                    <th scope="col" className="px-4 py-2.5 font-medium">{t("wal.col.note")}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("wal.col.amount")}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("wal.col.balance")}</th>
+                    <th scope="col" className="px-3 py-2 font-medium">{t("wal.col.date")}</th>
+                    <th scope="col" className="px-3 py-2 font-medium">{t("wal.col.type")}</th>
+                    <th scope="col" className="px-3 py-2 font-medium">{t("wal.col.note")}</th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">{t("wal.col.amount")}</th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">{t("wal.col.balance")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -94,21 +94,21 @@ export default function WalletPage() {
                     const out = e.entry_type === "DEBIT";
                     return (
                       <tr key={e.id} className="border-b border-line last:border-0">
-                        <td className="num whitespace-nowrap px-4 py-2.5 text-fg-muted">{dateTime(e.created_at, lang)}</td>
-                        <td className="px-4 py-2.5">
-                          <span className={cx("inline-flex items-center gap-1 text-[13px] font-medium", out ? "text-fg" : e.entry_type === "REFUND" ? "text-info" : "text-ok")}>
+                        <td className="num whitespace-nowrap px-3 py-2 text-fg-muted">{dateTime(e.created_at, lang)}</td>
+                        <td className="px-3 py-2">
+                          <span className={cx("inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-medium", out ? "text-fg" : e.entry_type === "REFUND" ? "text-info" : "text-ok")}>
                             <Icon name={out ? "arrowUp" : "arrowDown"} className="size-3.5" />
                             {t(`wal.type.${e.entry_type}` as DictKey)}
                           </span>
                         </td>
-                        <td className="max-w-[220px] truncate px-4 py-2.5 text-fg-muted">
+                        <td className="max-w-[140px] truncate px-3 py-2 text-fg-muted">
                           {e.note ?? (e.transaction_id ? <span className="font-mono text-xs">{e.transaction_id.slice(0, 8)}</span> : "—")}
                         </td>
-                        <td className={cx("num whitespace-nowrap px-4 py-2.5 text-right font-medium", !out && "text-ok")}>
+                        <td className={cx("num whitespace-nowrap px-3 py-2 text-right font-medium", !out && "text-ok")}>
                           {out ? "−" : "+"}
                           {money(e.amount, lang)}
                         </td>
-                        <td className="num whitespace-nowrap px-4 py-2.5 text-right text-fg-muted">{money(e.balance_after, lang)}</td>
+                        <td className="num whitespace-nowrap px-3 py-2 text-right text-fg-muted">{money(e.balance_after, lang)}</td>
                       </tr>
                     );
                   })}

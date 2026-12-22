@@ -266,6 +266,7 @@ export const tr = {
 
   "acc.title": "SMMM / Muhasebe Raporu",
   "acc.badge": "Hazır",
+  "acc.badgeAdmin": "Yönetici",
   "acc.desc": "Başarılı satışların vergi türüne göre dökümü, brüt kâr özeti ve onaylı banka havale listesi. Şirket/SMMM açıldığında doğrudan indirip paylaşılabilir.",
   "acc.disclaimer": "Tahmini KDV sütunu yalnızca KDV_20 etiketli ürünlerde iç yüzde (20/120) ile bilgi amaçlı hesaplanır; resmi beyannameyi SMMM onaylar.",
   "acc.from": "Başlangıç",
@@ -286,7 +287,7 @@ export const tr = {
   "acc.pending": "Bekleyen: {count} ({total})",
   "acc.csvSales": "Satış CSV indir",
   "acc.csvDeposits": "Havale CSV indir",
-  "acc.disabled": "Bu rapor yönetici girişi eklenene kadar yalnızca yerel/geliştirme ortamında açıktır.",
+  "acc.disabled": "Bu rapor yalnızca yönetici yetkisine sahip hesaplarda görüntülenebilir.",
 
   "dig.title": "Dijital Ürün / E-Pin",
   "dig.subtitle": "PUBG UC, TikTok Coin, Imo elması ve dijital oyun/hediye paketleri",
@@ -560,6 +561,7 @@ export const en: Record<DictKey, string> = {
 
   "acc.title": "Accountant / Tax Report",
   "acc.badge": "Ready",
+  "acc.badgeAdmin": "Admin only",
   "acc.desc": "Breakdown of successful sales by tax category, gross margin summary, and approved bank transfer list. Ready to export and share with your accountant.",
   "acc.disclaimer": "Estimated VAT is calculated for informational purposes only on KDV_20 items (20/120 inclusive); official filings must be verified by your accountant.",
   "acc.from": "From",
@@ -580,7 +582,7 @@ export const en: Record<DictKey, string> = {
   "acc.pending": "Pending: {count} ({total})",
   "acc.csvSales": "Download sales CSV",
   "acc.csvDeposits": "Download transfers CSV",
-  "acc.disabled": "This report is only available in local/development mode until admin authentication is enabled.",
+  "acc.disabled": "This report is only visible to administrator accounts.",
 
   "dig.title": "Digital Products / E-Pin",
   "dig.subtitle": "PUBG UC, TikTok Coin, Imo diamonds and digital gift packages",

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/providers/Auth";
 import { PrefsProvider } from "@/components/providers/Prefs";
+import { PwaRegister } from "@/components/providers/PwaRegister";
 import "./globals.css";
 
 // latin-ext: Türkçe karakterler (ğ, ş, İ, ı) aynı yazı tipinde çizilsin.
@@ -10,7 +11,17 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin",
 
 export const metadata: Metadata = {
   title: "Bayi Kontör Paneli",
-  description: "Bayi bakiyeli kontör yükleme paneli (prototip)",
+  description: "Bayi bakiyeli yurtiçi, uluslararası ve dijital/e-pin yükleme paneli",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Bayi Kontör",
+  },
+  icons: {
+    icon: "/icons/icon.svg",
+    apple: "/icons/icon-192.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -31,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <PrefsProvider>
+          <PwaRegister />
           <AuthProvider>{children}</AuthProvider>
         </PrefsProvider>
       </body>

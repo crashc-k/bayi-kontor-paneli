@@ -127,8 +127,8 @@ export default function SettingsPage() {
           id="s-acc"
           action={
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg-muted">
-              <Icon name="check" className="size-3.5" />
-              {t("acc.badge")}
+              <Icon name={accDisabled ? "lock" : "check"} className="size-3.5" />
+              {accDisabled ? t("acc.badgeAdmin") : t("acc.badge")}
             </span>
           }
         >

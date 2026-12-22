@@ -25,13 +25,17 @@ export async function POST(req: Request) {
   }
 }
 
-// Kendi taleplerim: ?status=PENDING|APPROVED|REJECTED (isteğe bağlı) -> { requests[] }
+// Kendi taleplerim (ADMIN ise tüm bayilerin talepleri): ?status=PENDING|APPROVED|REJECTED -> { requests[] }
 export async function GET(req: Request) {
   try {
-    const userId = (await requireUser(req)).id;
+    const user = await requireUser(req);
     const status = new URL(req.url).searchParams.get("status") || undefined;
     if (status && !["PENDING", "APPROVED", "REJECTED"].includes(status)) throw new ApiError(400, "INVALID_STATUS");
-    const rows = await listDepositRequests({ userId, status, limit: 100 });
+    const rows = await listDepositRequests({
+      userId: user.role === "ADMIN" ? undefined : user.id,
+      status,
+      limit: 100,
+    });
     return json({ requests: rows.map(shapeRequest) });
   } catch (e) {
     return errorResponse(e);
