@@ -62,26 +62,28 @@ export async function seedPanelData(): Promise<void> {
   if (u.rowCount === 0) throw new Error("SEED: test bayisi yok (setup çalışmadı)");
   const userId = u.rows[0].id as string;
 
-  // Yalnız yerel/demo veritabanı: şifre atanmamışsa demo giriş bilgilerini doldur.
-  await pool.query(
-    `UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash IS NULL`,
-    [hashPassword(process.env.DEMO_DEALER_PASSWORD || "bayi1234"), userId]
-  );
-  const adminIns = await pool.query(
-    `INSERT INTO users (email, full_name, role, password_hash)
-     VALUES ($1, 'Panel Yöneticisi', 'ADMIN', $2)
-     ON CONFLICT (email) DO NOTHING
-     RETURNING id`,
-    [ADMIN_EMAIL, hashPassword(process.env.DEMO_ADMIN_PASSWORD || "admin1234")]
-  );
-  const adminId =
-    (adminIns.rows[0]?.id as string | undefined) ??
-    ((await pool.query(`SELECT id FROM users WHERE email = $1`, [ADMIN_EMAIL])).rows[0]?.id as string | undefined);
-  if (adminId) {
+  // Yalnız geliştirme/test ortamında demo şifreleri eklenir; üretimde (NODE_ENV=production) ASLA bilinen şifre yazılmaz.
+  if (process.env.NODE_ENV !== "production") {
     await pool.query(
-      `INSERT INTO wallets (user_id, currency, balance) VALUES ($1, 'TRY', 0.00) ON CONFLICT (user_id) DO NOTHING`,
-      [adminId]
+      `UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash IS NULL`,
+      [hashPassword(process.env.DEMO_DEALER_PASSWORD || "bayi1234"), userId]
     );
+    const adminIns = await pool.query(
+      `INSERT INTO users (email, full_name, role, password_hash)
+       VALUES ($1, 'Panel Yöneticisi', 'ADMIN', $2)
+       ON CONFLICT (email) DO NOTHING
+       RETURNING id`,
+      [ADMIN_EMAIL, hashPassword(process.env.DEMO_ADMIN_PASSWORD || "admin1234")]
+    );
+    const adminId =
+      (adminIns.rows[0]?.id as string | undefined) ??
+      ((await pool.query(`SELECT id FROM users WHERE email = $1`, [ADMIN_EMAIL])).rows[0]?.id as string | undefined);
+    if (adminId) {
+      await pool.query(
+        `INSERT INTO wallets (user_id, currency, balance) VALUES ($1, 'TRY', 0.00) ON CONFLICT (user_id) DO NOTHING`,
+        [adminId]
+      );
+    }
   }
 
   const existing = await pool.query(`SELECT COUNT(*)::int AS c FROM transactions WHERE user_id = $1`, [userId]);

@@ -1,5 +1,5 @@
 import { pool } from './db';
-import { isReloadlyConfigured, sendReloadlyTopup, type ProviderCallResult } from './providers/reloadly';
+import { dispatchProviderTopup, type ProviderCallResult } from './providers/index';
 
 export type SimulationMode = 'SUCCESS' | 'FORCE_FAIL' | 'FORCE_TIMEOUT' | 'FORCE_EXCEPTION';
 
@@ -140,13 +140,21 @@ export async function executeTopup(req: TopupRequest) {
   // UNKNOWN_PENDING'e al; recovery.ts sağlayıcıya durum sorarak çözer.
   let providerResult: ProviderCallResult;
   try {
-    if (providerCode === 'RELOADLY' && isReloadlyConfigured() && mode === 'SUCCESS') {
-      providerResult = await sendReloadlyTopup({
-        externalPackageId,
-        countryCode,
-        targetPhone: req.targetPhone,
-        customIdentifier: transactionId,
-      });
+    const liveResult =
+      mode === 'SUCCESS'
+        ? await dispatchProviderTopup({
+            providerCode,
+            externalPackageId,
+            countryCode,
+            targetPhone: req.targetPhone,
+            transactionId,
+          })
+        : null;
+    if (liveResult) {
+      providerResult = liveResult;
+    } else if (process.env.NODE_ENV === 'production') {
+      // Üretimde gerçek sağlayıcı yapılandırılmamışsa ASLA sahte SUCCESS üretme; güvenli iade yap.
+      providerResult = { ok: false, timeout: false, error: `PROVIDER_NOT_CONFIGURED:${providerCode}` };
     } else {
       providerResult = await callExternalProvider(mode);
     }

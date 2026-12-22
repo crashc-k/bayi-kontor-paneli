@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
-    "test:seed": "tsx src/server/seed.test.ts"
+    "test:seed": "tsx src/server/seed.test.ts",
+    "create-user": "tsx src/server/create-user.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

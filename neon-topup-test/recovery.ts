@@ -1,5 +1,6 @@
 import { pool } from './db';
 import type { DbClient as PoolClient } from './db';
+import { queryConfiguredProviderStatus } from './providers/index';
 
 export type ProviderStatus = 'SUCCESS' | 'FAILED' | 'UNKNOWN';
 export interface ProviderStatusResult {
@@ -13,6 +14,7 @@ export interface StuckTx {
   target_phone: string;
   amount: string;
   status: string;
+  provider_code?: string;
 }
 export type ProviderStatusFn = (tx: StuckTx) => Promise<ProviderStatusResult>;
 
@@ -136,16 +138,25 @@ export async function reconcileStuckTransactions(opts: ReconcileOptions = {}): P
   const limit = opts.limit ?? 50;
   if (!Number.isFinite(minutes) || minutes < 2) throw new Error('INVALID_PENDING_OLDER_THAN_MINUTES');
   if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error('INVALID_LIMIT');
-  const query: ProviderStatusFn = opts.statusQuery ?? ((tx) => queryProviderStatus(tx, opts.providerMode));
+  const query: ProviderStatusFn =
+    opts.statusQuery ??
+    (async (tx) => {
+      if (!opts.providerMode) {
+        const real = await queryConfiguredProviderStatus(tx.provider_code, tx.id);
+        if (real) return real;
+      }
+      return queryProviderStatus(tx, opts.providerMode);
+    });
 
   // 1) Aday listesi (kilitsiz okuma). Kesin karar 3. adımda kilit altında verilir.
   const cand = await pool.query(
-    `SELECT id, user_id, target_phone, amount, status
-     FROM transactions
-     WHERE ($3::uuid IS NULL OR user_id = $3::uuid)
-       AND (status = 'UNKNOWN_PENDING'
-            OR (status = 'PENDING' AND created_at < NOW() - ($1::float8 * INTERVAL '1 minute')))
-     ORDER BY created_at ASC, id ASC
+    `SELECT t.id, t.user_id, t.target_phone, t.amount, t.status, p.provider_code
+     FROM transactions t
+     LEFT JOIN packages p ON p.id = t.package_id
+     WHERE ($3::uuid IS NULL OR t.user_id = $3::uuid)
+       AND (t.status = 'UNKNOWN_PENDING'
+            OR (t.status = 'PENDING' AND t.created_at < NOW() - ($1::float8 * INTERVAL '1 minute')))
+     ORDER BY t.created_at ASC, t.id ASC
      LIMIT $2`,
     [minutes, limit, opts.userId ?? null]
   );

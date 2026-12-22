@@ -12,10 +12,10 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [ ] Sağlayıcı adaptörleri (Best Kontör, Asia Telecom) gerçek API yerine simülasyon.
 
 ## cp-2..cp-8 denetimi (2026-12-22, DUZELT), canlıdan önce kapanacak
-- [ ] Üretimde sağlayıcısı olmayan satış simülasyonla SUCCESS oluyor (topupService.ts:143).
-- [ ] admin/deposits listeleme ve reddetmede requireAdmin yok.
-- [ ] DATABASE_URL yoksa üretimde bilinen admin şifresiyle açılıyor.
-- [ ] Üretimde yönetici/bayi hesabı oluşturma yolu yok; YAYIN-REHBERI yanlış.
-- [ ] Reloadly: belirsiz yanıtta iade; durum sorgusu toparlamaya bağlı değil.
-- [ ] Girişte deneme sınırı yok.
+- [x] Üretimde sağlayıcısı olmayan satış simülasyonla SUCCESS oluyor (`topupService.ts` + `providers/index.ts`: üretimde `PROVIDER_NOT_CONFIGURED` ile güvenli iade, `cp-9`).
+- [x] `admin/deposits` listeleme ve reddetmede `requireAdmin` eklendi (`cp-9`).
+- [x] `DATABASE_URL` yoksa bile `NODE_ENV=production` iken demo şifreleri (`bayi1234`/`admin1234`) yazılmıyor (`seed.ts`, `cp-9`).
+- [x] Üretimde yönetici/bayi hesabı oluşturma yolu eklendi (`npm run create-user` CLI + `POST/GET /api/admin/users`) ve `YAYIN-REHBERI.md` güncellendi (`cp-9`).
+- [x] Reloadly belirsiz 2xx yanıtta `timeout: true` (iade yok) ve `queryConfiguredProviderStatus` `recovery.ts` toparlamasına bağlandı (`cp-9`).
+- [x] Girişte deneme sınırı eklendi (`POST /api/auth/login` 15 dk / 10 hata -> `429 TOO_MANY_ATTEMPTS`, `cp-9`).
 - [x] Özel GitHub deposu: https://github.com/crashc-k/bayi-kontor-paneli (2026-12-22).

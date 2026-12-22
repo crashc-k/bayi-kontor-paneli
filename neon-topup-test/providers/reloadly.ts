@@ -133,10 +133,14 @@ export async function sendReloadlyTopup(input: ReloadlyTopupInput): Promise<Prov
       message?: string;
     } | null;
 
-    if (res.ok && body?.transactionId !== undefined) {
-      return { ok: true, timeout: false, providerRef: `RLD-${body.transactionId}` };
+    if (res.ok) {
+      if (body?.transactionId !== undefined) {
+        return { ok: true, timeout: false, providerRef: `RLD-${body.transactionId}` };
+      }
+      // 2xx ancak yanıt gövdesi bozuk veya transactionId eksik -> işlem gerçekleşmiş olabilir, iade ETME!
+      return { ok: false, timeout: true, error: 'RELOADLY_AMBIGUOUS_2XX_RESPONSE' };
     }
-    if (res.status === 408 || res.status >= 500) {
+    if (res.status === 408 || res.status === 429 || res.status >= 500) {
       return { ok: false, timeout: true, error: body?.errorCode ?? `RELOADLY_HTTP_${res.status}` };
     }
     return { ok: false, timeout: false, error: body?.errorCode ?? body?.message ?? `RELOADLY_HTTP_${res.status}` };

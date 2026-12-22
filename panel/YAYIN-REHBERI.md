@@ -19,12 +19,12 @@ Bu proje tarayıcıda canlıya çıkmaya ve telefonda **PWA** ("Ana ekrana ekle"
 5. **Deploy** butonuna bas. Yayın sonrası `https://<alan-adin>/api/health` adresi `{"ok":true,"db":"neon"}` döner.
 
 ## 3. İlk Gerçek Yönetici Hesabı (Üretimde)
-Üretim (`DATABASE_URL` tanımlı) modunda demo hesapları (`bayi1234` / `admin1234`) **otomatik oluşturulmaz**.
-İlk yönetici şifresini üretmek için yerel bilgisayarda:
+Üretim (`NODE_ENV=production`) modunda demo hesapları (`bayi1234` / `admin1234`) **otomatik oluşturulmaz**.
+`DATABASE_URL` ortam değişkenini ayarlayıp `panel` klasöründe şu komutu çalıştırarak ilk yöneticiyi (ve cüzdanını) güvenle oluşturabilirsin:
 ```bash
-node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');console.log('scrypt$'+s+'$'+c.scryptSync(process.argv[1],s,64).toString('hex'))" "GUCLU_SIFRENIZ"
+npm run create-user -- admin@alanadin.com "Ad Soyad" ADMIN "GUCLU_SIFRENIZ"
 ```
-Çıkan hash'i Neon SQL Editor üzerinden `users` tablosundaki yönetici hesabının `password_hash` alanına (ve `role='ADMIN'`) yaz.
+Yönetici giriş yaptıktan sonra yeni bayileri `POST /api/admin/users` üzerinden de açabilir.
 
 ## 4. Telefona Uygulama Gibi Kurma (PWA)
 - **Android (Chrome):** Siteyi aç → sağ üst üç nokta → **Uygulamayı yükle / Ana ekrana ekle**.
