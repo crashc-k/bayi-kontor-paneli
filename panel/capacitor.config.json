@@ -1,0 +1,14 @@
+{
+  "appId": "com.bayikontor.panel",
+  "appName": "Bayi Kontör",
+  "webDir": "public",
+  "server": {
+    "url": "https://dealerbalance.vercel.app",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#f6f5f3",
+    "allowMixedContent": false
+  }
+}

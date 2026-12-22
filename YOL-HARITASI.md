@@ -1,61 +1,40 @@
 # Yol Haritası ve Checkpoint Planı (Seçilen Özellikler)
 
-**Durum:** Planlama tamamlandı — henüz kodlamaya başlanmadı.  
+**Durum:** Tüm planlanan aşamalar (`cp-11` → `cp-16`) tamamlandı, doğrulandı ve etiketlendi.  
 **Başlangıç Checkpoint:** `cp-10-neon-baglantisi` (`5d39521`)  
-**Kural:** Her aşama bitince `node .claude/skills/degisiklik-kontrol/scripts/kontrol.mjs --panel-build` + `panel/npm run test:seed` çalıştırılır, yeşilse etiketlenip bir sonraki aşamaya geçilir. Sorun çıkarsa `git checkout <etiket> -- .` ile dönülür.
+**Geri alma komutu:** `git checkout <etiket> -- .`
 
 ---
 
-## Sıralama Mantığı
-Önce **güvenlik ve operasyon temeli** (hata/kaçak riskini kapatır) → sonra **kâr ve raporlama** (ayrı `/reports` paneli) → sonra **bayi hızı ve satış artırıcılar** → en son **işlem aşama ekranı, çevrimdışı koruma ve Android APK** paketlemesi (uygulama en stabil hâliyle paketlensin).
+## Tamamlanan Checkpoint'ler (`cp-11` → `cp-16`)
 
----
+### `cp-11-somut-eksikler` (`8676194`) — `[x]` Tamamlandı
+- `[x]` **2.1** Otomatik mutabakat zamanlayıcısı (`GET/POST /api/cron/reconcile` + `panel/vercel.json`)
+- `[x]` **2.2** Havale reddetme arayüzü & dekont eki (`/wallet` Reddet + PNG/JPG/WEBP/PDF ≤300 KB)
+- `[x]` **2.6** Canlı sağlayıcı durum ekranı (`/settings` ← `GET /api/admin/providers`)
+- `[x]` **2.5 (kısmi)** Kalıcı PostgreSQL giriş deneme sınırı (`login_attempts`)
+- `[x]` **5.4 (kısmi)** `/transactions` çakışan `REFUND` süzgeci kaldırıldı (tek `FAILED`)
 
-## Checkpoint Sırası (`cp-11` → `cp-16`)
+### `cp-12-audit-2fa-ve-kur` (`e6c506a`) — `[x]` Tamamlandı
+- `[x]` **2.4** Yönetici işlem günlüğü (`admin_audit_logs` + `GET /api/admin/audit` + `/settings` kartı)
+- `[x]` **2.5** İki adımlı doğrulama — RFC 6238 TOTP 2FA (`/api/auth/2fa`, `/login` dinamik 6 haneli kod)
+- `[x]` **1.4** Döviz & kur bazlı otomatik fiyatlandırma (`exchange_rates` + `/api/admin/fx` + toplu yeniden fiyatlama)
 
-### `cp-11-operasyon-ve-guvenlik` (1. Öncelik — Başlangıç Noktası)
-| Kod | Özellik | Kapsam / Not |
-|---|---|---|
-| **2.2** | Havale reddetme arayüzü & dekont | `[x]` `cp-11-somut-eksikler` — `wallet/page.tsx` Reddet (gerekçeli) + dekont yükleme (PNG/JPG/WEBP/PDF ≤300 KB) |
-| **2.4** | Yönetici işlem günlüğü (Audit Log) | Onay, red, manuel iade ve yeni kullanıcı açma hareketlerini `admin_audit_logs` tablosuna kimin/ne zaman/neden yaptığıyla kalıcı kaydet |
-| **2.1** | Otomatik mutabakat zamanlayıcısı (Cron) | `[x]` `cp-11-somut-eksikler` — `GET/POST /api/cron/reconcile` (`CRON_SECRET`) + `panel/vercel.json` (her 5 dk) |
-| **2.6** | Canlı sağlayıcı durum ekranı | `[x]` `cp-11-somut-eksikler` — Ayarlar'da `GET /api/admin/providers` canlı bağlı/ayarlanmadı durumu |
+### `cp-13-raporlama-ve-finans` (`17d8a61`) — `[x]` Tamamlandı
+- `[x]` **5.1** Ayrı **`/reports`** kârlılık sayfası (`GET /api/reports/profit` — operatör, kategori, bayi bazlı)
+- `[x]` **5.2** Düşük bakiye eşiği uyarısı & bugünkü ciro/kâr özeti
+- `[x]` **5.3** Hafif e-Fatura / e-Arşiv taslağı (`GET /api/admin/invoices/draft?format=csv|json`)
+- `[x]` **5.4** Basınca anlık bellekte üretilen cüzdan ekstresi indirme (`GET /api/wallet/statement?format=csv` + `/wallet` İndir butonu)
 
-### `cp-12-giris-guvenlik-ve-kur`
-| Kod | Özellik | Kapsam / Not |
-|---|---|---|
-| **2.5** | 2FA & kalıcı giriş koruması | Kalıcı DB deneme sınırı `[x]` (`login_attempts`, `cp-11-somut-eksikler`); yönetici 2FA (TOTP) sırada |
-| **1.4** | Döviz & kur bazlı otomatik fiyatlandırma | Yurt dışı paket maliyetlerini güncel kura göre otomatik TL satış fiyatına çevirme ve marj koruma |
+### `cp-14-bayi-hizi-ve-satis` (`1c42cc9`) — `[x]` Tamamlandı
+- `[x]` **3.1** Favori numaralar (`favorite_targets` + `/api/favorites`) & işlem çekmecesinden tek tık **Tekrar Yükle**
+- `[x]` **3.2** WhatsApp & SMS makbuz paylaşımı + PDF/Yazdır (`TxDrawer` ve `TopupDialog`)
+- `[x]` **3.4** Numaradan otomatik TR operatör önerisi (`operatorDetect.ts` + `/domestic`)
+- `[x]` **3.5** E-Pin / referans tek tık kopyalama & SMS paylaşımı (`TopupDialog` + `TxDrawer`)
 
-### `cp-13-raporlama-ve-finans`
-| Kod | Özellik | Kapsam / Not |
-|---|---|---|
-| **5.1** | Operatör & bayi kârlılık analizi (**ayrı sayfa**) | **Yeni `/reports` (Raporlar & Kârlılık)** paneli: operatör, ülke, kategori ve bayi bazında net kâr grafiği ve özet kartlar |
-| **5.2** | Düşük bakiye & günlük özet alarmı | Eşik altı bakiye uyarısı (uygulama içi panelde) + gün sonu ciro özeti |
-| **5.3** | Hafif e-Fatura / e-Arşiv taslağı | Ağır entegrasyon yerine mevcut `OZEL_MATRAH` / `KDV_20` / `YURTDISI` etiketleriyle tek tıkla hazır taslak (JSON/CSV) üretimi |
-| **5.4** | Süzgeç sadeleştirme & anlık ekstre indir | Çakışan "Hatalı / İade edildi" süzgecini teke indir + kenarda **İndir** butonu (sunucuda önceden dosya tutulmadan, basıldığı anda bellekte oluşturulup indirilen ekstre) |
+### `cp-15-islem-takip-ve-cevrimdisi` (`ebca688`) — `[x]` Tamamlandı
+- `[x]` **4.1** Uygulama içi **`/status`** adım adım işlem takip sayfası (push bildirimi değil, 15 sn oto-yenilemeli)
+- `[x]` **4.3** Çevrimdışı durum uyarısı (`OfflineBanner` — internet kopunca çift tıklamayı önleyen uyarı bandı)
 
-### `cp-14-bayi-hizi-ve-satis`
-| Kod | Özellik | Kapsam / Not |
-|---|---|---|
-| **3.1** | Favori numaralar & hızlı tekrar | Sık yükleme yapılan numaraları kaydetme ve tek tıkla aynı paketi tekrar yükleme |
-| **3.2** | WhatsApp & PDF makbuz paylaşımı | İşlem detay çekmecesinden müşteriye tek tıkla WhatsApp paylaşım metni / PDF makbuz |
-| **3.4** | Numaradan otomatik operatör algılama | Numara yazıldığında ülke ve öneke göre operatörü otomatik seçip paketleri listeleme |
-| **3.5** | E-Pin kodu kopyalama & müşteriye SMS | Dijital/e-pin satışlarında tek tıkla kod/ID kopyalama ve müşteriye gönderim şablonu |
-
-### `cp-15-islem-takip-ve-cevrimdisi`
-| Kod | Özellik | Kapsam / Not |
-|---|---|---|
-| **4.1** | **Uygulama içi işlem aşamaları sayfası** | Push bildirimi **değil**; uygulama içinde ayrı/belirli bir ekranda (`İşlem Takip` veya `/status`) yükleme/havale aşamalarının canlı adım adım görünümü |
-| **4.3** | Çevrimdışı durum uyarısı | İnternet koptuğunda çift tıklama / hatalı işlem önleyen net çevrimdışı uyarı bandı |
-
-### `cp-16-android-apk`
-| Kod | Özellik | Kapsam / Not |
-|---|---|---|
-| **4.2** | Android uygulaması (Capacitor APK) | Stabil web/PWA sürümünü Android APK olarak paketleme ve kurulum rehberi |
-
----
-
-## Sözlük (Kısa Hatırlatma)
-- **`UNKNOWN_PENDING` (Sonucu belirsiz — bekleniyor):** Sağlayıcıdan zamanında net cevap gelmediğinde (zaman aşımı / ağ kopması) işlem bu duruma alınır. Kontör yüklenmiş olabileceğinden **para hemen iade edilmez**; sonraki kontrolde kesin sonuca göre ya "Başarılı" yapılır ya da "İade edildi" olarak para geri yatar.
-- **Tüm ajanlar için:** Bir aşamaya başlamadan önce `git tag -l` ile son `cp-*` etiketine bak, bitirince kontrol scriptini koş, temizse yeni `cp-*` etiketiyle kaydet ve bu dosyada ilgili satırın yanına `[x]` ekle.
+### `cp-16-android-apk` — `[x]` Tamamlandı
+- `[x]` **4.2** Capacitor Android APK yapılandırması (`panel/capacitor.config.json` + `panel/ANDROID-APK-REHBERI.md`)
