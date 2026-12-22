@@ -10,3 +10,12 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [ ] Eski veritabanında küçük harfli çift banka referansı varsa setup.ts upper() indeksini kuramaz.
 - [ ] Avenox Beyin kasası (G:) okunamadı; sürücü bağlanınca kasa kuralları uygulanacak.
 - [ ] Sağlayıcı adaptörleri (Best Kontör, Asia Telecom) gerçek API yerine simülasyon.
+
+## cp-2..cp-8 denetimi (2026-12-22, DUZELT), canlıdan önce kapanacak
+- [ ] Üretimde sağlayıcısı olmayan satış simülasyonla SUCCESS oluyor (topupService.ts:143).
+- [ ] admin/deposits listeleme ve reddetmede requireAdmin yok.
+- [ ] DATABASE_URL yoksa üretimde bilinen admin şifresiyle açılıyor.
+- [ ] Üretimde yönetici/bayi hesabı oluşturma yolu yok; YAYIN-REHBERI yanlış.
+- [ ] Reloadly: belirsiz yanıtta iade; durum sorgusu toparlamaya bağlı değil.
+- [ ] Girişte deneme sınırı yok.
+- [ ] GitHub özel depoya gönderme: `gh auth login` bekliyor.
