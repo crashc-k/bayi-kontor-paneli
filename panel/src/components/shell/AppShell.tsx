@@ -20,6 +20,7 @@ const NAV: { href: string; label: DictKey; icon: IconName }[] = [
   { href: "/digital", label: "nav.digital", icon: "gamepad" },
   { href: "/transactions", label: "nav.transactions", icon: "list" },
   { href: "/wallet", label: "nav.wallet", icon: "wallet" },
+  { href: "/reports", label: "nav.reports", icon: "barChart" },
   { href: "/settings", label: "nav.settings", icon: "settings" },
 ];
 

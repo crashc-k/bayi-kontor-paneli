@@ -61,12 +61,20 @@ export default function WalletPage() {
           id="statement"
           bodyClass=""
           action={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <label htmlFor="w-from" className="sr-only">{t("tx.from")}</label>
               <input id="w-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} h-8 w-[9.5rem] text-[13px]`} />
               <span aria-hidden="true" className="text-fg-subtle">–</span>
               <label htmlFor="w-to" className="sr-only">{t("tx.to")}</label>
               <input id="w-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={`${inputCls} h-8 w-[9.5rem] text-[13px]`} />
+              <a
+                href={api.statementCsvUrl({ from: dayStart(from), to: nextDayStart(to) })}
+                download
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-medium hover:bg-surface-2"
+              >
+                <Icon name="download" className="size-3.5" />
+                {t("wal.downloadCsv")}
+              </a>
             </div>
           }
         >

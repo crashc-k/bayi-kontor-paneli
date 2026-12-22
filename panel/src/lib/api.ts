@@ -115,6 +115,23 @@ export type ExchangeRateItem = {
   updated_at: string;
 };
 
+export type ProfitReport = {
+  scope: "all" | "self";
+  summary: {
+    txCount: number;
+    grossSales: string;
+    totalCost: string;
+    netProfit: string;
+    marginPct: string;
+    todayCount: number;
+    todaySales: string;
+    todayProfit: string;
+  };
+  byOperator: { operator: string; country: string; tx_count: number; gross_sales: string; total_cost: string; net_profit: string }[];
+  byCategory: { category: string; tx_count: number; gross_sales: string; total_cost: string; net_profit: string }[];
+  byDealer: { email: string; full_name: string; tx_count: number; gross_sales: string; total_cost: string; net_profit: string }[];
+};
+
 export type TaxType = "OZEL_MATRAH" | "KDV_20" | "YURTDISI";
 export type AccountingTaxBucket = {
   taxType: TaxType;
@@ -215,6 +232,10 @@ export const api = {
   transactionsCsvUrl: (p: TxQuery) => `/api/transactions${qs({ ...txParams(p), format: "csv" })}`,
   statement: (p: { from?: string; to?: string; limit?: number; offset?: number }) =>
     request<Statement>(`/api/wallet/statement${qs(p)}`),
+  statementCsvUrl: (p: { from?: string; to?: string }) => `/api/wallet/statement${qs({ ...p, format: "csv" })}`,
+  profitReport: (p: { from?: string; to?: string }) => request<ProfitReport>(`/api/reports/profit${qs(p)}`),
+  invoiceDraftUrl: (p: { from?: string; to?: string; format: "csv" | "json" }) =>
+    `/api/admin/invoices/draft${qs(p)}`,
   topup: (body: { packageId: string; phone: string; idempotencyKey: string }) => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (IS_DEV && demoMode !== "SUCCESS") headers["x-demo-mode"] = demoMode;
