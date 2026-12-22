@@ -1,5 +1,6 @@
 import { pool, ensureReady } from "@/server/bootstrap";
 import { createSession, sessionCookieHeader, verifyPassword } from "@/server/auth";
+import { verifyTotp } from "@/server/totp";
 import { ApiError, errorResponse, json, readJson, reqString } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
     }
 
     const r = await pool.query(
-      `SELECT id, email, full_name, role, password_hash FROM users WHERE lower(email) = $1`,
+      `SELECT id, email, full_name, role, password_hash, totp_secret, totp_enabled FROM users WHERE lower(email) = $1`,
       [email]
     );
     if (r.rowCount === 0) {
@@ -66,6 +67,16 @@ export async function POST(req: Request) {
     if (!verifyPassword(password, u.password_hash as string | null)) {
       await recordFailure(rKey);
       throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
+    }
+    if (u.totp_enabled && u.totp_secret) {
+      const totpCode = typeof body.totpCode === "string" ? body.totpCode.trim() : "";
+      if (!totpCode) {
+        throw new ApiError(401, "TOTP_REQUIRED", "2 adımlı doğrulama kodu gerekli");
+      }
+      if (!verifyTotp(u.totp_secret as string, totpCode)) {
+        await recordFailure(rKey);
+        throw new ApiError(401, "INVALID_TOTP_CODE", "6 haneli doğrulama kodu geçersiz");
+      }
     }
 
     await clearFailures(rKey);

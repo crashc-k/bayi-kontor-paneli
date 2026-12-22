@@ -1,5 +1,6 @@
 import { pool } from "@/server/bootstrap";
 import { hashPassword, requireAdmin } from "@/server/auth";
+import { logAudit } from "@/server/audit";
 import { ApiError, errorResponse, json, readJson, reqString } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Yönetici: kullanıcı (bayi/admin) listesi
 export async function GET(req: Request) {
   try {
-    await requireAdmin(req);
+    const admin = await requireAdmin(req);
     const r = await pool.query(
       `SELECT u.id, u.email, u.full_name, u.role, u.created_at,
               COALESCE(w.balance, 0)::text AS balance, COALESCE(w.currency, 'TRY') AS currency
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
 // Yönetici: yeni bayi veya yönetici hesabı oluşturur (cüzdanı 0.00 TRY ile açar).
 export async function POST(req: Request) {
   try {
-    await requireAdmin(req);
+    const admin = await requireAdmin(req);
     const body = await readJson(req);
     const email = reqString(body.email, "email", 200).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400, "INVALID_EMAIL");
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
         [userId]
       );
       await client.query("COMMIT");
+      await logAudit(admin, "USER_CREATE", "users", userId, `${email} (${role})`);
       return json({ user: u.rows[0] }, 201);
     } catch (err) {
       await client.query("ROLLBACK").catch(() => undefined);

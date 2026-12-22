@@ -6,7 +6,7 @@ import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
 import { Button, Card, errorText, Field, inputCls } from "@/components/ui/primitives";
-import { api, IS_DEV } from "@/lib/api";
+import { api, ApiFailure, IS_DEV } from "@/lib/api";
 
 export default function LoginPage() {
   const { t } = usePrefs();
@@ -14,6 +14,8 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [needTotp, setNeedTotp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -23,10 +25,13 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.login({ email: email.trim(), password });
+      const r = await api.login({ email: email.trim(), password, ...(needTotp ? { totpCode: totpCode.trim() } : {}) });
       setUser(r.user);
       router.replace("/");
     } catch (err) {
+      if (err instanceof ApiFailure && err.code === "TOTP_REQUIRED") {
+        setNeedTotp(true);
+      }
       setError(err);
     } finally {
       setBusy(false);
@@ -69,6 +74,23 @@ export default function LoginPage() {
                 className={inputCls}
               />
             </Field>
+
+            {needTotp && (
+              <Field id="login-totp" label="2FA Kodu (6 hane)">
+                <input
+                  id="login-totp"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  required
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  className={`${inputCls} font-mono tracking-widest`}
+                />
+              </Field>
+            )}
 
             {error !== null && (
               <p role="alert" className="flex items-start gap-2 rounded-lg bg-err-soft p-3 text-[13px] text-err">

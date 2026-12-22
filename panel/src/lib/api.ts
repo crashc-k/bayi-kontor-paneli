@@ -98,6 +98,23 @@ export type AuthUser = {
   role: string;
 };
 
+export type AuditLogItem = {
+  id: string;
+  actor_email: string;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  note: string | null;
+  created_at: string;
+};
+
+export type ExchangeRateItem = {
+  currency: string;
+  try_rate: string;
+  markup_pct: string;
+  updated_at: string;
+};
+
 export type TaxType = "OZEL_MATRAH" | "KDV_20" | "YURTDISI";
 export type AccountingTaxBucket = {
   taxType: TaxType;
@@ -167,8 +184,23 @@ function txParams(p: TxQuery & { limit?: number; offset?: number }) {
 
 export const api = {
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
-  login: (body: { email: string; password: string }) =>
+  login: (body: { email: string; password: string; totpCode?: string }) =>
     request<{ user: AuthUser }>("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  totpStatus: () => request<{ enabled: boolean }>("/api/auth/2fa"),
+  totpAction: (body: { action: "setup" | "enable" | "disable"; code?: string }) =>
+    request<{ enabled?: boolean; secret?: string; otpauthUrl?: string }>("/api/auth/2fa", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  auditLogs: (limit = 30) => request<{ logs: AuditLogItem[] }>(`/api/admin/audit?limit=${limit}`),
+  fxRates: () => request<{ rates: ExchangeRateItem[] }>("/api/admin/fx"),
+  saveFxRate: (body: { currency: string; tryRate: number; markupPct: number; reprice?: boolean }) =>
+    request<{ ok: boolean; currency: string; updatedPackages: number }>("/api/admin/fx", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePrefs, type ThemePref } from "@/components/providers/Prefs";
+import { SecurityAndFxCards } from "@/components/settings/SecurityAndFxCards";
 import { Icon } from "@/components/ui/Icon";
 import { Button, Card, cx, ErrorState, Field, inputCls, Loading, PageHeader } from "@/components/ui/primitives";
 import type { Lang } from "@/i18n/dict";
@@ -251,6 +252,8 @@ export default function SettingsPage() {
             </div>
           )}
         </Card>
+
+        <SecurityAndFxCards />
       </div>
     </>
   );

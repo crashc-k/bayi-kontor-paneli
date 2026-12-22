@@ -113,6 +113,8 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
       CREATE INDEX IF NOT EXISTS transaction_events_tx_idx ON transaction_events (transaction_id, created_at);
 
       ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE;
       CREATE TABLE IF NOT EXISTS user_sessions (
           token_hash TEXT PRIMARY KEY,
           user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -126,6 +128,35 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
           count INTEGER NOT NULL DEFAULT 0,
           reset_at TIMESTAMPTZ NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS admin_audit_logs (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          actor_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+          actor_email TEXT NOT NULL,
+          action TEXT NOT NULL,
+          target_type TEXT NOT NULL,
+          target_id TEXT,
+          note TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS admin_audit_logs_created_idx ON admin_audit_logs (created_at DESC);
+      CREATE TABLE IF NOT EXISTS exchange_rates (
+          currency CHAR(3) PRIMARY KEY,
+          try_rate NUMERIC(14, 4) NOT NULL CHECK (try_rate > 0),
+          markup_pct NUMERIC(6, 2) NOT NULL DEFAULT 8.00 CHECK (markup_pct >= 0),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      ALTER TABLE packages ADD COLUMN IF NOT EXISTS source_currency CHAR(3);
+      ALTER TABLE packages ADD COLUMN IF NOT EXISTS source_cost NUMERIC(14, 4);
+      CREATE TABLE IF NOT EXISTS favorite_targets (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          label TEXT NOT NULL,
+          target_phone TEXT NOT NULL,
+          package_id UUID REFERENCES packages(id) ON DELETE SET NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE (user_id, target_phone)
+      );
+      CREATE INDEX IF NOT EXISTS favorite_targets_user_idx ON favorite_targets (user_id, created_at DESC);
     `);
 
     // Test Bayisi ve Cüzdanı Ekle
