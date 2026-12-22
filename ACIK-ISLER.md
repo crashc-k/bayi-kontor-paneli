@@ -18,4 +18,4 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [ ] Üretimde yönetici/bayi hesabı oluşturma yolu yok; YAYIN-REHBERI yanlış.
 - [ ] Reloadly: belirsiz yanıtta iade; durum sorgusu toparlamaya bağlı değil.
 - [ ] Girişte deneme sınırı yok.
-- [ ] GitHub özel depoya gönderme: `gh auth login` bekliyor.
+- [x] Özel GitHub deposu: https://github.com/crashc-k/bayi-kontor-paneli (2026-12-22).
