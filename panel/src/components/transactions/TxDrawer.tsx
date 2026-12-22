@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { usePrefs } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
 import { Button, StatusBadge } from "@/components/ui/primitives";
@@ -16,6 +17,7 @@ export function TxDrawer({ tx, onClose }: { tx: Tx | null; onClose: () => void }
   const { t, lang } = usePrefs();
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
+  const [copied, setCopied] = useState(false);
   // Durum geçmişi: GET /api/transactions/[id] (transaction_events). Yüklenene dek oluşturma/son durumdan türetilir.
   const detail = useAsync(() => (tx ? api.transaction(tx.id) : Promise.resolve(null)), [tx?.id]);
 
@@ -65,6 +67,36 @@ export function TxDrawer({ tx, onClose }: { tx: Tx | null; onClose: () => void }
     : [{ status: "PENDING", at: tx.created_at, note: null }, ...(tx.status !== "PENDING" ? [{ status: tx.status, at: tx.updated_at, note: null }] : [])];
   const operator = d?.transaction.operator ?? tx.operator;
   const country = d?.transaction.country ?? tx.country;
+
+  const receiptText = [
+    `${t("app.name")} — ${t("tx.receipt")}`,
+    `Hedef: ${formatPhone(tx.target_phone)}`,
+    `Paket: ${tx.package_title ?? "—"}`,
+    `Tutar: ${money(tx.amount, lang)}`,
+    `Durum: ${t(`status.${tx.status}` as DictKey)}`,
+    tx.provider_ref ? `Ref/Kod: ${tx.provider_ref}` : null,
+    `Tarih: ${dateTime(tx.created_at, lang)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const copyRef = async () => {
+    const val = tx.provider_ref ?? tx.id;
+    try {
+      await navigator.clipboard.writeText(val);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* tarayıcı izni yok */
+    }
+  };
+
+  const repeatHref =
+    country === "DG"
+      ? `/digital?target=${encodeURIComponent(tx.target_phone)}`
+      : country && country !== "TR"
+        ? `/international?phone=${encodeURIComponent(tx.target_phone)}`
+        : `/domestic?phone=${encodeURIComponent(tx.target_phone)}`;
 
   return (
     <div className="fixed inset-0 z-40">
@@ -129,14 +161,44 @@ export function TxDrawer({ tx, onClose }: { tx: Tx | null; onClose: () => void }
           </section>
         </div>
 
-        <div className="no-print flex gap-2 border-t border-line p-4">
-          <Button onClick={print} className="flex-1">
-            <Icon name="print" />
-            {t("tx.print")}
-          </Button>
-          <Button onClick={onClose} variant="ghost">
-            {t("common.close")}
-          </Button>
+        <div className="no-print space-y-2 border-t border-line p-4">
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(receiptText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium hover:bg-surface-2"
+            >
+              WhatsApp Makbuz
+            </a>
+            <a
+              href={`sms:?body=${encodeURIComponent(receiptText)}`}
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium hover:bg-surface-2"
+            >
+              SMS
+            </a>
+            {tx.provider_ref && (
+              <Button size="sm" variant="secondary" onClick={copyRef}>
+                {copied ? "Kopyalandı ✓" : "Ref/Kod Kopyala"}
+              </Button>
+            )}
+            <Link
+              href={repeatHref}
+              onClick={onClose}
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-medium text-accent hover:opacity-90"
+            >
+              Tekrar Yükle
+            </Link>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={print} className="flex-1">
+              <Icon name="print" />
+              {t("tx.print")}
+            </Button>
+            <Button onClick={onClose} variant="ghost">
+              {t("common.close")}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

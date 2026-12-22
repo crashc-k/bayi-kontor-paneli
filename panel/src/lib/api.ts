@@ -115,6 +115,18 @@ export type ExchangeRateItem = {
   updated_at: string;
 };
 
+export type FavoriteItem = {
+  id: string;
+  label: string;
+  target_phone: string;
+  package_id: string | null;
+  package_title: string | null;
+  operator: string | null;
+  country: string | null;
+  category: string | null;
+  created_at: string;
+};
+
 export type ProfitReport = {
   scope: "all" | "self";
   summary: {
@@ -236,6 +248,15 @@ export const api = {
   profitReport: (p: { from?: string; to?: string }) => request<ProfitReport>(`/api/reports/profit${qs(p)}`),
   invoiceDraftUrl: (p: { from?: string; to?: string; format: "csv" | "json" }) =>
     `/api/admin/invoices/draft${qs(p)}`,
+  favorites: () => request<{ favorites: FavoriteItem[] }>("/api/favorites"),
+  addFavorite: (body: { label: string; targetPhone: string; packageId?: string | null }) =>
+    request<{ favorite: FavoriteItem }>("/api/favorites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteFavorite: (id: string) =>
+    request<{ ok: boolean }>(`/api/favorites?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
   topup: (body: { packageId: string; phone: string; idempotencyKey: string }) => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (IS_DEV && demoMode !== "SUCCESS") headers["x-demo-mode"] = demoMode;

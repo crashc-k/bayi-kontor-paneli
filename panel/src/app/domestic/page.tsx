@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { usePrefs } from "@/components/providers/Prefs";
 import { PackageList } from "@/components/topup/PackageList";
 import { PhoneInput, phoneNormalized, phoneValid } from "@/components/topup/PhoneInput";
@@ -9,24 +10,52 @@ import { Button, Card, Chip, Empty, ErrorState, Loading, PageHeader } from "@/co
 import { api } from "@/lib/api";
 import { CATEGORIES, categoryOf, DOMESTIC_OPERATORS, type Category } from "@/lib/categories";
 import { money } from "@/lib/format";
+import { detectTrOperator } from "@/lib/operatorDetect";
 import { useAsync } from "@/lib/useAsync";
 
 export default function DomesticPage() {
+  return (
+    <Suspense fallback={<Loading rows={6} />}>
+      <DomesticInner />
+    </Suspense>
+  );
+}
+
+function DomesticInner() {
   const { t, lang } = usePrefs();
+  const sp = useSearchParams();
   const pk = useAsync(() => api.packages({ type: "domestic" }), []);
+  const favs = useAsync(() => api.favorites(), []);
   const [op, setOp] = useState<string>("all");
   const [cat, setCat] = useState<Category | "all">("all");
   const [pkgId, setPkgId] = useState<string | null>(null);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(sp.get("phone") ?? "");
   const [touched, setTouched] = useState(false);
   const [open, setOpen] = useState(false);
+  const [savingFav, setSavingFav] = useState(false);
 
   const all = useMemo(() => pk.data?.packages ?? [], [pk.data]);
+  const trFavs = (favs.data?.favorites ?? []).filter((f) => /^05\d{9}$/.test(f.target_phone));
+  const detectedOp = detectTrOperator(phone);
   // Operatör listesi: bilinen üç operatör + veride olup listede olmayanlar.
   const operators = [...new Set([...DOMESTIC_OPERATORS, ...all.map((p) => p.operator)])];
   const filtered = all.filter((p) => (op === "all" || p.operator === op) && (cat === "all" || categoryOf(p) === cat));
   const pkg = all.find((p) => p.id === pkgId) ?? null;
-  const ok = !!pkg && phoneValid("tr", phone, null);
+  const phoneOk = phoneValid("tr", phone, null);
+  const ok = !!pkg && phoneOk;
+
+  const saveFav = async () => {
+    if (!phoneOk || savingFav) return;
+    const label = window.prompt("Favori için kısa ad (örn. Ahmet):")?.trim();
+    if (!label) return;
+    setSavingFav(true);
+    try {
+      await api.addFavorite({ label, targetPhone: phoneNormalized("tr", phone), packageId: pkg?.id ?? null });
+      favs.reload();
+    } finally {
+      setSavingFav(false);
+    }
+  };
 
   return (
     <>
@@ -90,10 +119,48 @@ export default function DomesticPage() {
                   <p className="text-[13px] text-fg-muted">{t("dom.pickPackage")}</p>
                 )}
               </div>
+              {trFavs.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-xs font-medium text-fg-muted">Favori numaralar</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {trFavs.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          setPhone(f.target_phone);
+                          if (f.package_id) setPkgId(f.package_id);
+                          const det = detectTrOperator(f.target_phone);
+                          if (det) setOp(det);
+                        }}
+                        className="rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs hover:border-accent"
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <PhoneInput id="dom-phone" mode="tr" value={phone} onChange={setPhone} touched={touched} onBlur={() => setTouched(true)} />
-              <Button type="submit" variant="primary" className="w-full" disabled={!ok}>
-                {t("quick.continue")}
-              </Button>
+              {detectedOp && detectedOp !== op && (
+                <button
+                  type="button"
+                  onClick={() => setOp(detectedOp)}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Numaradan önerilen operatör: {detectedOp} (Uygula)
+                </button>
+              )}
+              <div className="flex gap-2">
+                <Button type="submit" variant="primary" className="flex-1" disabled={!ok}>
+                  {t("quick.continue")}
+                </Button>
+                {phoneOk && (
+                  <Button type="button" variant="secondary" onClick={saveFav} disabled={savingFav}>
+                    Favori +
+                  </Button>
+                )}
+              </div>
             </form>
           </Card>
         </div>

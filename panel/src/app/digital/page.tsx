@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { usePrefs } from "@/components/providers/Prefs";
 import { PackageList } from "@/components/topup/PackageList";
 import { TopupDialog } from "@/components/topup/TopupDialog";
@@ -12,11 +13,20 @@ import { useAsync } from "@/lib/useAsync";
 const TARGET_ID_RE = /^[A-Za-z0-9._:@\-]{3,40}$/;
 
 export default function DigitalPage() {
+  return (
+    <Suspense fallback={<Loading rows={6} />}>
+      <DigitalInner />
+    </Suspense>
+  );
+}
+
+function DigitalInner() {
   const { t, lang } = usePrefs();
+  const sp = useSearchParams();
   const pk = useAsync(() => api.packages({ type: "digital" }), []);
   const [brand, setBrand] = useState<string>("all");
   const [pkgId, setPkgId] = useState<string | null>(null);
-  const [targetId, setTargetId] = useState("");
+  const [targetId, setTargetId] = useState(sp.get("target") ?? "");
   const [touched, setTouched] = useState(false);
   const [open, setOpen] = useState(false);
 

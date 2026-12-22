@@ -176,10 +176,24 @@ const RESULT_STYLE: Record<TxStatus, { icon: IconName; cls: string }> = {
 
 function ResultView({ result, phone, isDigital, onNew }: { result: TopupResult; phone: string; isDigital: boolean; onNew: () => void }) {
   const { t, lang } = usePrefs();
+  const [copied, setCopied] = useState(false);
   const tx = result.transaction;
   const s = RESULT_STYLE[tx.status] ?? RESULT_STYLE.PENDING;
   const vars = { amount: money(tx.amount, lang), phone: formatPhone(phone) };
   const bodyKey = tx.status === "SUCCESS" && isDigital ? "result.SUCCESS.bodyDigital" : (`result.${tx.status}.body` as DictKey);
+  const shareText = `${t("app.name")}: ${t(bodyKey, vars)}${tx.provider_ref ? `\nRef/Kod: ${tx.provider_ref}` : ""}`;
+
+  const copyRef = async () => {
+    if (!tx.provider_ref) return;
+    try {
+      await navigator.clipboard.writeText(tx.provider_ref);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* izin yok */
+    }
+  };
+
   return (
     <div className="space-y-4" role="status" aria-live="polite">
       <div className={cx("flex items-start gap-3 rounded-lg p-3.5", s.cls)}>
@@ -194,6 +208,29 @@ function ResultView({ result, phone, isDigital, onNew }: { result: TopupResult; 
         {tx.provider_ref && <Row label={t("result.ref")} value={<span className="font-mono text-xs">{tx.provider_ref}</span>} />}
         {tx.error_message && <Row label={t("result.reason")} value={<span className="font-mono text-xs">{tx.error_message}</span>} />}
       </dl>
+      {tx.status === "SUCCESS" && (
+        <div className="flex flex-wrap gap-2">
+          {tx.provider_ref && (
+            <Button size="sm" variant="secondary" onClick={copyRef}>
+              {copied ? "Kopyalandı ✓" : "Ref/Kod Kopyala"}
+            </Button>
+          )}
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium hover:bg-surface-2"
+          >
+            WhatsApp
+          </a>
+          <a
+            href={`sms:?body=${encodeURIComponent(shareText)}`}
+            className="inline-flex h-8 items-center rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium hover:bg-surface-2"
+          >
+            SMS
+          </a>
+        </div>
+      )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Link href={`/transactions?id=${tx.id}`} className="inline-flex h-10 items-center justify-center rounded-lg border border-line-strong px-4 text-sm font-medium hover:bg-surface-2">
           {t("result.goTx")}
