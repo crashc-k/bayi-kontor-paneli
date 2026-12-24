@@ -25,7 +25,7 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [ ] Karar: Android uygulamasının bağlandığı alan adının sahipliği doğrulanacak; o zamana kadar APK dağıtılmaz.
 - [ ] Kur ile yeniden fiyatlama çalışmıyor: paketlerde kaynak maliyet alanı doldurulmuyor.
 - [ ] Muhasebe ve işlem CSV'leri 5000 kayıtta uyarısız kesiliyor.
-- [ ] Avenox Beyin kasasına cp-17 oturum kartı yazılacak (2026-12-24, G: bağlı değildi).
+- [x] Avenox Beyin kasasına oturum kartı yazıldı (2026-12-24).
 
 ## Android uygulaması (cp-18, 2026-12-24)
 - [x] Android projesi ve deneme APK'sı üretildi, rehber tamamlandı (`panel/ANDROID-APK-REHBERI.md`).
