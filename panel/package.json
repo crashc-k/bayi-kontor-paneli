@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "test:seed": "tsx src/server/seed.test.ts",
+    "test:routes": "tsx src/server/routes.test.ts",
     "create-user": "tsx src/server/create-user.ts"
   },
   "dependencies": {
