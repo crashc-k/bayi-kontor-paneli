@@ -10,9 +10,13 @@
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "test:seed": "tsx src/server/seed.test.ts",
     "test:routes": "tsx src/server/routes.test.ts",
-    "create-user": "tsx src/server/create-user.ts"
+    "create-user": "tsx src/server/create-user.ts",
+    "android:sync": "cap sync android",
+    "android:debug": "node scripts/android-debug.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
     "@electric-sql/pglite": "^0.6.3",
     "@neondatabase/serverless": "^1.2.2",
     "dotenv": "^18.0.10",
@@ -23,6 +27,7 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
