@@ -30,5 +30,6 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 ## Android uygulaması (cp-18, 2026-12-24)
 - [x] Android projesi ve deneme APK'sı üretildi, rehber tamamlandı (`panel/ANDROID-APK-REHBERI.md`).
 - [ ] APK telefonda açılıp denenecek (giriş, yükleme, dekont seçme, WhatsApp, bağlantı yok sayfası).
-- [ ] Uygulamada CSV/dekont indirme ve makbuz yazdırma sessizce çalışmıyor: gizlemek ya da indirme desteği eklemek.
+- [x] Uygulamaya CSV/dekont indirme ve makbuz yazdırma eklendi (`cp-19`, APK 1.1); telefonda denenmedi.
+- [ ] İndirme ve yazdırmanın çalışması için site cp-19 ile yayınlanacak (GitHub gönderimi onay bekliyor).
 - [ ] Yayın için imza anahtarı (kullanıcı üretir, depoya girmez) ve Play Store kuralları.
