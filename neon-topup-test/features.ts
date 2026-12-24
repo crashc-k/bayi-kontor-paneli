@@ -201,13 +201,22 @@ export async function listDepositRequests(opts: { userId?: string; status?: stri
   if (opts.status && !['PENDING', 'APPROVED', 'REJECTED'].includes(opts.status)) throw new Error('INVALID_STATUS');
   const res = await pool.query(
     `SELECT r.id, r.user_id, u.email AS user_email, r.amount::text AS amount, r.bank_reference, r.status,
-            r.created_at, r.decided_at, r.decided_note
+            r.created_at, r.decided_at, r.decided_note, (r.receipt_data IS NOT NULL) AS has_receipt
      FROM wallet_deposit_requests r JOIN users u ON u.id = r.user_id
      WHERE ($1::uuid IS NULL OR r.user_id = $1::uuid) AND ($2::text IS NULL OR r.status = $2::text)
      ORDER BY r.created_at DESC, r.id DESC LIMIT $3`,
     [opts.userId ?? null, opts.status ?? null, limit]
   );
-  return res.rows as (Omit<DepositRequestRow, 'idempotency_key'> & { user_email: string })[];
+  return res.rows as (Omit<DepositRequestRow, 'idempotency_key' | 'receipt_data'> & { user_email: string; has_receipt: boolean })[];
+}
+
+// Tek talebin dekontu (listede taşınmaz). userId verilirse yalnız o bayinin talebi; bulunamazsa null.
+export async function getDepositReceipt(requestId: string, userId?: string): Promise<string | null> {
+  const res = await pool.query(
+    `SELECT receipt_data FROM wallet_deposit_requests WHERE id = $1::uuid AND ($2::uuid IS NULL OR user_id = $2::uuid)`,
+    [requestId, userId ?? null]
+  );
+  return (res.rows[0]?.receipt_data as string | null | undefined) ?? null;
 }
 
 // Talep satırı FOR UPDATE ile kilitlenir, durum kilit altında yeniden doğrulanır; kredi + durum güncelleme tek transaction.

@@ -9,7 +9,17 @@ type G = typeof globalThis & { __panelReady?: Promise<string> };
 const g = globalThis as G;
 
 // Tek seferlik kurulum (hot-reload / çoklu modül örneğinde tekrar çalışmaz). Test bayisinin userId'sini döner.
-export function ensureReady(): Promise<string> {
+// Üretimde bellek DB'ye sessizce düşmek yok: veriler kaybolurdu.
+export function assertDbConfigured(): void {
+  if (process.env.NODE_ENV === "production" && !process.env.DATABASE_URL) {
+    const msg = "DATABASE_URL tanımlı değil: üretimde bellek içi veritabanı kullanılmaz.";
+    console.error(`[db] ${msg}`);
+    throw new Error(msg);
+  }
+}
+
+export async function ensureReady(): Promise<string> {
+  assertDbConfigured();
   if (!g.__panelReady) {
     g.__panelReady = (async () => {
       await setup({ keepOpen: true });

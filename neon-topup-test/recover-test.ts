@@ -4,7 +4,8 @@ import { pool } from './db';
 import { executeTopup } from './topupService';
 import { reconcileStuckTransactions, refundTransaction, markTransactionSuccess } from './recovery';
 import { depositToWallet, getTransactionHistory, getTransactionDetail, getWalletStatement, getDashboardSummary,
-  createDepositRequest, approveDepositRequest, rejectDepositRequest, listDepositRequests, getAccountingReport } from './features';
+  createDepositRequest, approveDepositRequest, rejectDepositRequest, listDepositRequests, getDepositReceipt, getAccountingReport } from './features';
+import { queryReloadlyStatusByCustomId } from './providers/reloadly';
 
 // Her çalıştırma kendi taze bayisini kullanır: bakiye == ledger toplamı doğrulanabilir.
 async function createDealer() {
@@ -540,6 +541,47 @@ export async function run() {
 
     await assertLedgerConsistent(userId);
     console.log('[GEÇTİ] R16: SMMM muhasebe raporu, vergi kırılımları, havale listesi ve maliyet snapshot doğru');
+  }
+
+  // R17: dekont listede taşınmaz; tek talep için sahibine (ya da süzgeçsiz yöneticiye) verilir
+  {
+    const owner = await createDealer();
+    const other = await createDealer();
+    const data = 'data:image/png;base64,aGVsbG8=';
+    const { request } = await createDepositRequest(owner, '10.00', `R17-${crypto.randomUUID()}`, `r17-${crypto.randomUUID()}`, data);
+    const row = (await listDepositRequests({ userId: owner }))[0] as unknown as Record<string, unknown>;
+    assert.equal(row.has_receipt, true);
+    assert.equal('receipt_data' in row, false);
+    assert.equal(await getDepositReceipt(request.id, owner), data);
+    assert.equal(await getDepositReceipt(request.id), data);
+    assert.equal(await getDepositReceipt(request.id, other), null);
+    console.log('[GEÇTİ] R17: dekont listede yok, tek talep ucu sahibine sınırlı');
+  }
+
+  // R18: sağlayıcı raporundaki kaydın customIdentifier'ı eşit değilse sonuç uygulanmaz (ağ taklit edilir)
+  {
+    const realFetch = globalThis.fetch;
+    const saved = { id: process.env.RELOADLY_CLIENT_ID, secret: process.env.RELOADLY_CLIENT_SECRET };
+    process.env.RELOADLY_CLIENT_ID = 'test-id';
+    process.env.RELOADLY_CLIENT_SECRET = 'test-secret';
+    let content: unknown[] = [];
+    globalThis.fetch = (async (url: unknown) =>
+      new Response(JSON.stringify(String(url).includes('oauth') ? { access_token: 't', expires_in: 3600 } : { content }))) as typeof fetch;
+    try {
+      for (const status of ['SUCCESSFUL', 'FAILED', 'REFUNDED']) {
+        content = [{ transactionId: 1, customIdentifier: 'baska-islem', status }];
+        assert.equal((await queryReloadlyStatusByCustomId('benim-islem')).status, 'UNKNOWN', status);
+        content = [{ transactionId: 1, status }];
+        assert.equal((await queryReloadlyStatusByCustomId('benim-islem')).status, 'UNKNOWN', `${status} (kimliksiz)`);
+      }
+      content = [{ transactionId: 7, customIdentifier: 'benim-islem', status: 'SUCCESSFUL' }];
+      assert.deepEqual(await queryReloadlyStatusByCustomId('benim-islem'), { status: 'SUCCESS', providerRef: 'RLD-7' });
+    } finally {
+      globalThis.fetch = realFetch;
+      if (saved.id === undefined) delete process.env.RELOADLY_CLIENT_ID; else process.env.RELOADLY_CLIENT_ID = saved.id;
+      if (saved.secret === undefined) delete process.env.RELOADLY_CLIENT_SECRET; else process.env.RELOADLY_CLIENT_SECRET = saved.secret;
+    }
+    console.log('[GEÇTİ] R18: eşleşmeyen customIdentifier UNKNOWN sayıldı');
   }
 
   console.log('\nTÜM RECOVERY / FEATURES TESTLERİ TAMAMLANDI.');

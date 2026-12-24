@@ -37,8 +37,8 @@ export default function ReportsPage() {
   return (
     <>
       <PageHeader
-        title="Raporlar & Kârlılık"
-        subtitle={isAdmin ? "Operatör, kategori ve bayi bazlı net kâr analizi + e-Fatura taslağı" : "Satış, maliyet, net kâr ve günlük özet paneli"}
+        title={isAdmin ? "Raporlar & Kârlılık" : "Satış Raporu"}
+        subtitle={isAdmin ? "Operatör, kategori ve bayi bazlı net kâr analizi + e-Fatura taslağı" : "Satış adedi, satış hacmi ve günlük özet"}
       />
 
       {isLow && (
@@ -82,19 +82,19 @@ export default function ReportsPage() {
         <Card><ErrorState error={rep.error} onRetry={rep.reload} /></Card>
       ) : rep.data ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className={`grid grid-cols-2 gap-3 ${isAdmin ? "lg:grid-cols-4" : ""}`}>
             <KpiCard label="Toplam Satış" value={money(rep.data.summary.grossSales, lang)} sub={`${rep.data.summary.txCount} başarılı işlem`} />
-            <KpiCard label="Toplam Maliyet" value={money(rep.data.summary.totalCost, lang)} />
-            <KpiCard label="Net Kâr" value={money(rep.data.summary.netProfit, lang)} sub={`Marj: %${rep.data.summary.marginPct}`} accent />
+            {isAdmin && <KpiCard label="Toplam Maliyet" value={money(rep.data.summary.totalCost ?? "0", lang)} />}
+            {isAdmin && <KpiCard label="Net Kâr" value={money(rep.data.summary.netProfit ?? "0", lang)} sub={`Marj: %${rep.data.summary.marginPct}`} accent />}
             <KpiCard
               label="Bugünkü Özet"
               value={money(rep.data.summary.todaySales, lang)}
-              sub={`${rep.data.summary.todayCount} işlem · Kâr: ${money(rep.data.summary.todayProfit, lang)}`}
+              sub={`${rep.data.summary.todayCount} işlem${isAdmin ? ` · Kâr: ${money(rep.data.summary.todayProfit ?? "0", lang)}` : ""}`}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <Card title="Operatör & Ülke Bazlı Kârlılık" id="rep-op" bodyClass="p-0">
+            <Card title={isAdmin ? "Operatör & Ülke Bazlı Kârlılık" : "Operatör & Ülke Bazlı Satış"} id="rep-op" bodyClass="p-0">
               {rep.data.byOperator.length === 0 ? (
                 <Empty text="Bu aralıkta başarılı işlem yok." />
               ) : (
@@ -105,7 +105,7 @@ export default function ReportsPage() {
                         <th className="px-3 py-2">Operatör</th>
                         <th className="px-3 py-2 text-right">Adet</th>
                         <th className="px-3 py-2 text-right">Satış</th>
-                        <th className="px-3 py-2 text-right">Net Kâr</th>
+                        {isAdmin && <th className="px-3 py-2 text-right">Net Kâr</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -114,7 +114,7 @@ export default function ReportsPage() {
                           <td className="px-3 py-2 font-medium">{o.operator} <span className="text-xs text-fg-subtle">({o.country})</span></td>
                           <td className="num px-3 py-2 text-right">{o.tx_count}</td>
                           <td className="num px-3 py-2 text-right">{money(o.gross_sales, lang)}</td>
-                          <td className="num px-3 py-2 text-right font-semibold text-ok">{money(o.net_profit, lang)}</td>
+                          {isAdmin && <td className="num px-3 py-2 text-right font-semibold text-ok">{money(o.net_profit ?? "0", lang)}</td>}
                         </tr>
                       ))}
                     </tbody>
@@ -123,7 +123,7 @@ export default function ReportsPage() {
               )}
             </Card>
 
-            <Card title="Kategori Bazlı Kârlılık" id="rep-cat" bodyClass="p-0">
+            <Card title={isAdmin ? "Kategori Bazlı Kârlılık" : "Kategori Bazlı Satış"} id="rep-cat" bodyClass="p-0">
               {rep.data.byCategory.length === 0 ? (
                 <Empty text="Bu aralıkta başarılı işlem yok." />
               ) : (
@@ -134,7 +134,7 @@ export default function ReportsPage() {
                         <th className="px-3 py-2">Kategori</th>
                         <th className="px-3 py-2 text-right">Adet</th>
                         <th className="px-3 py-2 text-right">Satış</th>
-                        <th className="px-3 py-2 text-right">Net Kâr</th>
+                        {isAdmin && <th className="px-3 py-2 text-right">Net Kâr</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -143,7 +143,7 @@ export default function ReportsPage() {
                           <td className="px-3 py-2 font-mono font-medium">{c.category}</td>
                           <td className="num px-3 py-2 text-right">{c.tx_count}</td>
                           <td className="num px-3 py-2 text-right">{money(c.gross_sales, lang)}</td>
-                          <td className="num px-3 py-2 text-right font-semibold text-ok">{money(c.net_profit, lang)}</td>
+                          {isAdmin && <td className="num px-3 py-2 text-right font-semibold text-ok">{money(c.net_profit ?? "0", lang)}</td>}
                         </tr>
                       ))}
                     </tbody>

@@ -139,15 +139,18 @@ function FxRatesCard() {
   const [markup, setMarkup] = useState("10");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [warn, setWarn] = useState<string | null>(null);
   const [err, setErr] = useState<unknown>(null);
 
   const save = async (reprice: boolean) => {
     setBusy(true);
     setErr(null);
     setMsg(null);
+    setWarn(null);
     try {
       const r = await api.saveFxRate({ currency: cur, tryRate: Number(rate), markupPct: Number(markup), reprice });
-      setMsg(reprice ? `${r.currency} kuru kaydedildi (${r.updatedPackages} paket yeniden fiyatlandı).` : `${r.currency} kuru kaydedildi.`);
+      if (r.notice) setWarn(r.notice);
+      else setMsg(reprice ? `${r.currency} kuru kaydedildi (${r.updatedPackages} paket yeniden fiyatlandı).` : `${r.currency} kuru kaydedildi.`);
       fx.reload();
     } catch (e) {
       setErr(e);
@@ -201,6 +204,7 @@ function FxRatesCard() {
             <Button variant="primary" onClick={() => save(true)} disabled={busy}>Kaydet ve Paketleri Güncelle</Button>
           </div>
           {msg && <p className="text-xs text-ok">{msg}</p>}
+          {warn && <p role="status" className="text-xs text-warn">{warn}</p>}
           {err !== null && <p role="alert" className="text-xs text-err">{errorText(t, err)}</p>}
         </div>
       )}

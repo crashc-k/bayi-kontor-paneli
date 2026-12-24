@@ -53,6 +53,11 @@ function hotp(secret: string, counter: number): string {
   return String(code % 1_000_000).padStart(6, "0");
 }
 
+// Şu anki 30 sn'lik kod (testler için).
+export function currentTotp(secret: string): string {
+  return hotp(secret, Math.floor(Date.now() / 30_000));
+}
+
 export function verifyTotp(secret: string, code: string, window = 1): boolean {
   const clean = code.replace(/\s/g, "");
   if (!/^\d{6}$/.test(clean)) return false;

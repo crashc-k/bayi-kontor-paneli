@@ -10,7 +10,9 @@ function isAuthorized(req: Request): boolean {
   const secret = (process.env.CRON_SECRET ?? "").trim();
   if (!secret) {
     // Üretimde CRON_SECRET yoksa kesinlikle kapalı (fail-closed).
-    return process.env.NODE_ENV !== "production";
+    if (process.env.NODE_ENV !== "production") return true;
+    console.error("[cron] CRON_SECRET tanımlı değil: mutabakat ucu kapalı, takılı işlemler otomatik çözülmüyor.");
+    return false;
   }
   const auth = req.headers.get("authorization") ?? "";
   const expected = `Bearer ${secret}`;
