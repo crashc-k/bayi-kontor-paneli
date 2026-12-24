@@ -68,6 +68,12 @@ export async function POST(req: Request) {
       updatedPackages = upd.rowCount ?? 0;
     }
 
+    // Kaynak döviz maliyeti girilmemiş paket fiyatlandırılamaz; bunu başarı gibi göstermeyiz.
+    const notice =
+      body.reprice && updatedPackages === 0
+        ? `Kur kaydedildi ama hiçbir paket güncellenmedi: ${currency} kaynak maliyeti girilmiş paket yok.`
+        : null;
+
     await logAudit(
       admin,
       "FX_RATE_UPDATE",
@@ -76,7 +82,7 @@ export async function POST(req: Request) {
       `1 ${currency} = ${tryRate.toFixed(4)} TRY, marj %${markupPct.toFixed(2)}, güncellenen paket: ${updatedPackages}`
     );
 
-    return json({ ok: true, currency, updatedPackages });
+    return json({ ok: true, currency, updatedPackages, notice });
   } catch (e) {
     return errorResponse(e);
   }

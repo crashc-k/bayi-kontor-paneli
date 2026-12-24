@@ -77,7 +77,7 @@ export type DepositRequest = {
   amount: string;
   bankReference: string;
   status: "PENDING" | "APPROVED" | "REJECTED";
-  receiptData?: string | null;
+  hasReceipt: boolean;
   createdAt: string;
   decidedAt: string | null;
   decidedNote: string | null;
@@ -132,15 +132,16 @@ export type ProfitReport = {
   summary: {
     txCount: number;
     grossSales: string;
-    totalCost: string;
-    netProfit: string;
-    marginPct: string;
+    // Maliyet/kâr alanları yalnız ADMIN yanıtında bulunur.
+    totalCost?: string;
+    netProfit?: string;
+    marginPct?: string;
     todayCount: number;
     todaySales: string;
-    todayProfit: string;
+    todayProfit?: string;
   };
-  byOperator: { operator: string; country: string; tx_count: number; gross_sales: string; total_cost: string; net_profit: string }[];
-  byCategory: { category: string; tx_count: number; gross_sales: string; total_cost: string; net_profit: string }[];
+  byOperator: { operator: string; country: string; tx_count: number; gross_sales: string; total_cost?: string; net_profit?: string }[];
+  byCategory: { category: string; tx_count: number; gross_sales: string; total_cost?: string; net_profit?: string }[];
   byDealer: { email: string; full_name: string; tx_count: number; gross_sales: string; total_cost: string; net_profit: string }[];
 };
 
@@ -229,7 +230,7 @@ export const api = {
   auditLogs: (limit = 30) => request<{ logs: AuditLogItem[] }>(`/api/admin/audit?limit=${limit}`),
   fxRates: () => request<{ rates: ExchangeRateItem[] }>("/api/admin/fx"),
   saveFxRate: (body: { currency: string; tryRate: number; markupPct: number; reprice?: boolean }) =>
-    request<{ ok: boolean; currency: string; updatedPackages: number }>("/api/admin/fx", {
+    request<{ ok: boolean; currency: string; updatedPackages: number; notice: string | null }>("/api/admin/fx", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -262,6 +263,7 @@ export const api = {
     if (IS_DEV && demoMode !== "SUCCESS") headers["x-demo-mode"] = demoMode;
     return request<TopupResult>("/api/topup", { method: "POST", headers, body: JSON.stringify(body) });
   },
+  receiptUrl: (id: string) => `/api/wallet/deposit/${encodeURIComponent(id)}/receipt`,
   depositRequests: () => request<{ requests: DepositRequest[] }>("/api/wallet/deposit"),
   // Yalnız dev/yerel: yönetici onayı (demo düğmesi). Üretimde uç 403 döner.
   approveDeposit: (id: string) =>

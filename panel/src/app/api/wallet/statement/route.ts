@@ -12,6 +12,20 @@ function csvCell(v: unknown): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+const CSV_PAGE = 1000; // getWalletStatement'in en büyük sayfası
+
+// Servis note kolonunu seçmez; banka referansı için ayrı sorgu ile zenginleştirilir.
+async function withNotes(rows: { id: string; [k: string]: unknown }[]): Promise<Record<string, unknown>[]> {
+  const notes = new Map<string, string>();
+  if (rows.length) {
+    const n = await pool.query(`SELECT id, note FROM wallet_ledger WHERE id = ANY($1::uuid[]) AND note IS NOT NULL`, [
+      rows.map((e) => e.id),
+    ]);
+    for (const r of n.rows) notes.set(r.id, r.note);
+  }
+  return rows.map((e) => ({ ...e, note: notes.get(e.id) ?? null }));
+}
+
 export async function GET(req: Request) {
   try {
     const userId = (await requireUser(req)).id;
@@ -21,22 +35,14 @@ export async function GET(req: Request) {
     const from = sp.get("from") || undefined;
     const to = sp.get("to") || undefined;
 
-    const st = await getWalletStatement(userId, {
-      from,
-      to,
-      limit: format === "csv" ? 1000 : optInt(sp, "limit"),
-      offset: format === "csv" ? 0 : optInt(sp, "offset"),
-    });
-    // Servis note kolonunu seçmez; banka referansı için ayrı sorgu ile zenginleştirilir.
-    const ids = st.entries.map((e: { id: string }) => e.id);
-    const notes = new Map<string, string>();
-    if (ids.length) {
-      const n = await pool.query(`SELECT id, note FROM wallet_ledger WHERE id = ANY($1::uuid[]) AND note IS NOT NULL`, [ids]);
-      for (const r of n.rows) notes.set(r.id, r.note);
-    }
-    const entries = st.entries.map((e: { id: string; [k: string]: unknown }) => ({ ...e, note: notes.get(e.id) ?? null }));
-
     if (format === "csv") {
+      // Tüm hareketler: sayfa sayfa okunur, sessizce kesilmez.
+      const entries: Record<string, unknown>[] = [];
+      for (let offset = 0; ; offset += CSV_PAGE) {
+        const page = await getWalletStatement(userId, { from, to, limit: CSV_PAGE, offset });
+        entries.push(...(await withNotes(page.entries)));
+        if (page.entries.length < CSV_PAGE) break;
+      }
       // Sunucuda dosya saklanmaz: basıldığı anda bellekte oluşturulup akış olarak indirilir.
       const cols = ["created_at", "entry_type", "amount", "balance_after", "note", "transaction_id"] as const;
       const csv =
@@ -52,6 +58,8 @@ export async function GET(req: Request) {
       });
     }
 
+    const st = await getWalletStatement(userId, { from, to, limit: optInt(sp, "limit"), offset: optInt(sp, "offset") });
+    const entries = await withNotes(st.entries);
     return json({ entries, totals: st.totals, limit: st.limit, offset: st.offset });
   } catch (e) {
     return errorResponse(e);

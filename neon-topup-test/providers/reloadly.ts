@@ -177,9 +177,10 @@ export async function queryReloadlyStatusByCustomId(
     );
     if (!res.ok) return { status: 'UNKNOWN', error: `RELOADLY_QUERY_HTTP_${res.status}` };
     const data = (await res.json()) as {
-      content?: { transactionId?: number | string; status?: string; errorCode?: string }[];
+      content?: { transactionId?: number | string; customIdentifier?: string; status?: string; errorCode?: string }[];
     };
-    const item = data.content?.[0];
+    // Süzgece güvenme: kimliği birebir eşleşmeyen kayıt başka bir işleme ait olabilir, sonucu uygulanmaz.
+    const item = data.content?.find((i) => i.customIdentifier === customIdentifier);
     if (!item) return { status: 'UNKNOWN' };
     if (item.status === 'SUCCESSFUL' && item.transactionId !== undefined) {
       return { status: 'SUCCESS', providerRef: `RLD-${item.transactionId}` };

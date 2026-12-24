@@ -30,6 +30,8 @@ export async function GET(req: Request) {
       where.push(`t.created_at < $${params.length}::timestamptz`);
     }
     const cond = where.join(" AND ");
+    // Bayide kâra göre sıralama da maliyet bilgisi sızdırır: satış hacmine göre sıralanır.
+    const order = isAdmin ? "SUM(t.amount - COALESCE(t.cost_amount, p.cost_price)) DESC" : "SUM(t.amount) DESC";
 
     const sumRes = await pool.query(
       `SELECT COUNT(*)::int AS tx_count,
@@ -55,7 +57,7 @@ export async function GET(req: Request) {
        JOIN packages p ON p.id = t.package_id
        WHERE ${cond}
        GROUP BY p.operator_name, p.country_code
-       ORDER BY SUM(t.amount - COALESCE(t.cost_amount, p.cost_price)) DESC`,
+       ORDER BY ${order}`,
       params
     );
 
@@ -69,7 +71,7 @@ export async function GET(req: Request) {
        JOIN packages p ON p.id = t.package_id
        WHERE ${cond}
        GROUP BY COALESCE(p.category, 'OTHER')
-       ORDER BY SUM(t.amount - COALESCE(t.cost_amount, p.cost_price)) DESC`,
+       ORDER BY ${order}`,
       params
     );
 
@@ -93,18 +95,33 @@ export async function GET(req: Request) {
     }
 
     const s = sumRes.rows[0];
+    const summary = {
+      txCount: s.tx_count,
+      grossSales: s.gross_sales,
+      todayCount: s.today_count,
+      todaySales: s.today_sales,
+    };
+
+    // Maliyet ve kâr yalnız ADMIN'e. Bayiye alanlar tek tek seçilerek verilir (yalnız adet ve hacim).
+    if (!isAdmin) {
+      return json({
+        scope: "self",
+        summary,
+        byOperator: byOp.rows.map((r) => ({ operator: r.operator, country: r.country, tx_count: r.tx_count, gross_sales: r.gross_sales })),
+        byCategory: byCat.rows.map((r) => ({ category: r.category, tx_count: r.tx_count, gross_sales: r.gross_sales })),
+        byDealer: [],
+      });
+    }
+
     const gross = Number(s.gross_sales);
     const net = Number(s.net_profit);
     return json({
-      scope: isAdmin ? "all" : "self",
+      scope: "all",
       summary: {
-        txCount: s.tx_count,
-        grossSales: s.gross_sales,
+        ...summary,
         totalCost: s.total_cost,
         netProfit: s.net_profit,
         marginPct: gross > 0 ? ((net * 100) / gross).toFixed(2) : "0.00",
-        todayCount: s.today_count,
-        todaySales: s.today_sales,
         todayProfit: s.today_profit,
       },
       byOperator: byOp.rows,

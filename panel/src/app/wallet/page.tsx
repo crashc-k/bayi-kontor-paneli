@@ -208,10 +208,10 @@ function RequestsCard({
                 <p className="truncate font-mono text-xs text-fg-muted">{r.bankReference}</p>
                 {r.userEmail && canApprove && <p className="truncate text-xs text-fg-subtle">{r.userEmail}</p>}
                 <p className="num text-xs text-fg-subtle">{dateTime(r.createdAt, lang)}</p>
-                {r.receiptData && (
+                {r.hasReceipt && (
                   <a
-                    href={r.receiptData}
-                    download={`dekont-${r.bankReference}`}
+                    href={api.receiptUrl(r.id)}
+                    download
                     className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
                   >
                     <Icon name="download" className="size-3" />
