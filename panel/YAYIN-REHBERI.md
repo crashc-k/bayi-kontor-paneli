@@ -17,6 +17,7 @@ Bu proje tarayıcıda canlıya çıkmaya ve telefonda **PWA** ("Ana ekrana ekle"
      - `RELOADLY_CLIENT_ID` = ...
      - `RELOADLY_CLIENT_SECRET` = ...
      - `RELOADLY_ENV` = `sandbox` *(canlıya geçince `live`)*
+   - Kurulum komutu `panel/vercel.json` içindeki `installCommand` ile gelir: `../neon-topup-test` bağımlılıkları da kurulur (yoksa derleme `Can't resolve 'ws'` ile düşer). Vercel ayarlarında *Install Command* alanını ayrıca değiştirme.
 5. **Deploy** butonuna bas. Yayın sonrası `https://<alan-adin>/api/health` adresi `{"ok":true,"db":"neon"}` döner.
 
 ### Cron (takılı işlem mutabakatı) sıklığı
