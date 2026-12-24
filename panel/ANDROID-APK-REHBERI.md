@@ -2,7 +2,7 @@
 
 Uygulama, web panelini (`capacitor.config.json` > `server.url`) telefonda açan bir kabuktur. Sayfalar canlı sunucudan gelir: sitedeki değişiklik için APK yeniden kurulmaz. **Aşağıdakiler değişirse APK yeniden derlenip telefonlara yeniden kurulmalıdır:** sunucu adresi (alan adı), uygulama adı, simge, izinler, `mobil-www` içeriği, Capacitor sürümü.
 
-> **Deneme sürümü, dağıtmayın.** `https://dealerbalance.vercel.app` adresinin bu projeye ait olduğu henüz doğrulanmadı. Uygulama bu adrese kullanıcı adı ve parola gönderir.
+> **Deneme sürümü, henüz dağıtmayın.** `https://dealerbalance.vercel.app` proje sahibine aittir (24.12.2026, kendi beyanı). Sitenin bu sürümle yayınlandığı ve uygulamanın telefonda çalıştığı henüz doğrulanmadı. Uygulama bu adrese kullanıcı adı ve parola gönderir.
 
 Denenen ortam: Windows 10, Node 24, JDK 21, Android SDK Platform 37.0, Build-Tools 36.0.0, Gradle 9.8.2. Debug APK (1.1) üretildi ve dosya üzerinde incelendi; **telefonda ya da emülatörde henüz açılmadı.**
 
@@ -91,7 +91,7 @@ Henüz yapılmadı ve release derlemesi denenmedi.
 ### Google Play kuralları (24.12.2026'da resmi sayfalardan okunan)
 
 - **Hedef API:** 31 Ağustos 2026'dan beri yeni uygulama ve güncellemeler en az API 36 hedeflemeli ([kaynak](https://developer.android.com/google/play/requirements/target-sdk)). Bu proje 37 hedefliyor.
-- **Web görünümü:** bir siteyi, sahibinin ya da yöneticisinin izni olmadan web görünümünde sunan uygulamalar yasak ([spam politikası](https://support.google.com/googleplay/android-developer/answer/9899034)). Yani alan adı sahipliği netleşmeden yayınlanamaz. Kendi siteniz olsa da yalnız web görünümünden ibaret uygulamanın "asgari işlevsellik" incelemesinde reddedilme riski vardır; **bu ölçütün güncel metni doğrulanamadı.**
+- **Web görünümü:** bir siteyi, sahibinin ya da yöneticisinin izni olmadan web görünümünde sunan uygulamalar yasak ([spam politikası](https://support.google.com/googleplay/android-developer/answer/9899034)). Site size ait olsa da yalnız web görünümünden ibaret uygulamanın "asgari işlevsellik" incelemesinde reddedilme riski vardır; **bu ölçütün güncel metni doğrulanamadı.**
 - **Yeni kişisel geliştirici hesabı** (13 Kasım 2023 sonrası): yayından önce en az 12 test kullanıcısıyla 14 gün kesintisiz kapalı test ([kaynak](https://support.google.com/googleplay/android-developer/answer/14151465)).
 - **Play dışı dağıtım:** Android geliştirici doğrulaması bazı ülkelerde 30 Eylül 2026'da başladı, 2027'de genişleyecek ([kaynak](https://developer.android.com/developer-verification)). APK elden dağıtılacaksa bunu kontrol edin.
 - Para yükleme/bayilik uygulamalarına özel finans ve ödeme politikaları **incelenmedi**.

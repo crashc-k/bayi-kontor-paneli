@@ -22,7 +22,7 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [x] 2026-12-22 cp-16 denetimi: 10 bulgu kapandı, denetçi ONAY (`cp-17-denetim-duzeltme`).
 - [ ] cp-17 denetiminden kalan bakiyeler: ayrıntı yerel KONTROL-RAPORU.md (depo public).
 - [ ] Karar: toparlama zamanlayıcısı günde 1 kez; A: böyle kalsın, B: ücretsiz dış zamanlayıcı.
-- [ ] Karar: Android uygulamasının bağlandığı alan adının sahipliği doğrulanacak; o zamana kadar APK dağıtılmaz.
+- [x] Android uygulamasının bağlandığı alan adı kullanıcıya ait (kullanıcı beyanı, 2026-12-24).
 - [ ] Kur ile yeniden fiyatlama çalışmıyor: paketlerde kaynak maliyet alanı doldurulmuyor.
 - [ ] Muhasebe ve işlem CSV'leri 5000 kayıtta uyarısız kesiliyor.
 - [x] Avenox Beyin kasasına oturum kartı yazıldı (2026-12-24).
