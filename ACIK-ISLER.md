@@ -8,7 +8,7 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [ ] Bakiye sayfasındaki "Onay bekliyor" kartı ve mobil/bayrak görünümü ekranda doğrulanmadı.
 - [x] "Hatalı" ve "İade edildi" süzgeçleri teke indirildi (`FAILED`, `cp-11-somut-eksikler`).
 - [ ] Eski veritabanında küçük harfli çift banka referansı varsa setup.ts upper() indeksini kuramaz.
-- [ ] Avenox Beyin kasası (G:) okunamadı; sürücü bağlanınca kasa kuralları uygulanacak.
+- [x] Avenox Beyin kasası okundu (2026-12-22).
 - [ ] Sağlayıcı adaptörleri (Best Kontör, Asia Telecom) gerçek API yerine simülasyon.
 
 ## cp-2..cp-8 denetimi (2026-12-22, DUZELT), canlıdan önce kapanacak
@@ -19,3 +19,9 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [x] Reloadly belirsiz 2xx yanıtta `timeout: true` (iade yok) ve `queryConfiguredProviderStatus` `recovery.ts` toparlamasına bağlandı (`cp-9`).
 - [x] Girişte deneme sınırı eklendi (`POST /api/auth/login` 15 dk / 10 hata -> `429 TOO_MANY_ATTEMPTS`, `cp-9`).
 - [x] Özel GitHub deposu: https://github.com/crashc-k/bayi-kontor-paneli (2026-12-22).
+- [x] 2026-12-22 cp-16 denetimi: 10 bulgu kapandı, denetçi ONAY (`cp-17-denetim-duzeltme`).
+- [ ] cp-17 denetiminden kalan bakiyeler: ayrıntı yerel KONTROL-RAPORU.md (depo public).
+- [ ] Karar: toparlama zamanlayıcısı günde 1 kez; A: böyle kalsın, B: ücretsiz dış zamanlayıcı.
+- [ ] Karar: Android uygulamasının bağlandığı alan adının sahipliği doğrulanacak; o zamana kadar APK dağıtılmaz.
+- [ ] Kur ile yeniden fiyatlama çalışmıyor: paketlerde kaynak maliyet alanı doldurulmuyor.
+- [ ] Muhasebe ve işlem CSV'leri 5000 kayıtta uyarısız kesiliyor.
