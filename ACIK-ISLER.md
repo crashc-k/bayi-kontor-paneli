@@ -33,3 +33,4 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [x] Uygulamaya CSV/dekont indirme ve makbuz yazdırma eklendi (`cp-19`, APK 1.1); telefonda denenmedi.
 - [ ] İndirme ve yazdırmanın çalışması için site cp-19 ile yayınlanacak; GitHub gönderimi tamam, depoda Vercel yayın kaydı yok (2026-12-24).
 - [ ] Yayın için imza anahtarı (kullanıcı üretir, depoya girmez) ve Play Store kuralları.
+- [ ] Canlı site güncel depoya bağlanıp yeniden yayınlanacak (ayrıntı yerel KONTROL-RAPORU.md).
