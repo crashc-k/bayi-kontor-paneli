@@ -8,6 +8,7 @@ import { Button, StatusBadge } from "@/components/ui/primitives";
 import type { DictKey } from "@/i18n/dict";
 import { api, type Tx } from "@/lib/api";
 import { countryName } from "@/lib/countries";
+import { printPage } from "@/lib/nativeActions";
 import { useAsync } from "@/lib/useAsync";
 import { dateTime, formatPhone, money } from "@/lib/format";
 
@@ -53,12 +54,7 @@ export function TxDrawer({ tx, onClose }: { tx: Tx | null; onClose: () => void }
 
   const print = () => {
     document.body.classList.add("printing-drawer");
-    const done = () => {
-      document.body.classList.remove("printing-drawer");
-      window.removeEventListener("afterprint", done);
-    };
-    window.addEventListener("afterprint", done);
-    window.print();
+    printPage(`${t("app.name")} - ${t("tx.receipt")} ${tx.id.slice(0, 8)}`, () => document.body.classList.remove("printing-drawer"));
   };
 
   const d = detail.data && detail.data.transaction.id === tx.id ? detail.data : null;

@@ -2,6 +2,20 @@
 // Değişken: "{ad}" biçiminde, t("anahtar", { ad: değer }) ile doldurulur.
 
 export const tr = {
+  "native.preparing": "Dosya hazırlanıyor…",
+  "native.shared": "Dosya seçilen uygulamaya aktarıldı.",
+  "native.printSent": "Belge yazdırma kuyruğuna gönderildi.",
+  "native.printClosed": "Yazdırma ekranı kapatıldı.",
+  "native.cancelled": "İşlem iptal edildi.",
+  "native.error.update": "Bu işlem için uygulamayı güncelleyin ya da siteyi tarayıcıdan açın.",
+  "native.error.auth": "Oturum süresi doldu. Yeniden giriş yapın.",
+  "native.error.forbidden": "Bu dosya için yetkiniz yok.",
+  "native.error.server": "Sunucu dosyayı veremedi. Sonra yeniden deneyin.",
+  "native.error.network": "Bağlantı kurulamadı. İnternetinizi kontrol edin.",
+  "native.error.source": "Bu adresten dosya indirilemez.",
+  "native.error.file": "Dosya hazırlanamadı.",
+  "native.error.share": "Paylaşım ekranı açılamadı.",
+  "native.error.print": "Yazdırma ekranı açılamadı.",
   "app.name": "Bayi Kontör",
   "app.tagline": "Bayi paneli",
   "nav.dashboard": "Genel bakış",
@@ -329,6 +343,20 @@ export const tr = {
 export type DictKey = keyof typeof tr;
 
 export const en: Record<DictKey, string> = {
+  "native.preparing": "Preparing file…",
+  "native.shared": "File handed to the selected app.",
+  "native.printSent": "Document sent to the print queue.",
+  "native.printClosed": "Print screen closed.",
+  "native.cancelled": "Cancelled.",
+  "native.error.update": "Update the app or open the site in your browser to do this.",
+  "native.error.auth": "Your session expired. Sign in again.",
+  "native.error.forbidden": "You are not allowed to get this file.",
+  "native.error.server": "The server could not provide the file. Try again later.",
+  "native.error.network": "Could not connect. Check your internet connection.",
+  "native.error.source": "Files cannot be downloaded from this address.",
+  "native.error.file": "The file could not be prepared.",
+  "native.error.share": "Could not open the share screen.",
+  "native.error.print": "Could not open the print screen.",
   "app.name": "Dealer Top-up",
   "app.tagline": "Dealer panel",
   "nav.dashboard": "Overview",

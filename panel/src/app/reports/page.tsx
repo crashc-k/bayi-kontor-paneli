@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
+import { DownloadLink } from "@/components/native/DownloadLink";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { Icon } from "@/components/ui/Icon";
@@ -195,22 +196,22 @@ export default function ReportsPage() {
                 Seçili tarih aralığındaki başarılı satışları vergi türüne göre (Özel Matrah, KDV %20, Yurt Dışı) hazır taslak olarak anlık üretip indirir. Sunucuda önceden dosya tutulmaz.
               </p>
               <div className="flex flex-wrap gap-2">
-                <a
+                <DownloadLink
                   href={api.invoiceDraftUrl({ ...range, format: "csv" })}
-                  download
+                  fallbackName="efatura-taslak.csv"
                   className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-[13px] font-medium text-accent-fg hover:bg-accent-hover"
                 >
                   <Icon name="download" className="size-4" />
                   e-Fatura Taslak (CSV)
-                </a>
-                <a
+                </DownloadLink>
+                <DownloadLink
                   href={api.invoiceDraftUrl({ ...range, format: "json" })}
-                  download
+                  fallbackName="efatura-taslak.json"
                   className="inline-flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-fg hover:bg-surface-2"
                 >
                   <Icon name="download" className="size-4" />
                   e-Fatura Taslak (JSON)
-                </a>
+                </DownloadLink>
               </div>
             </Card>
           )}

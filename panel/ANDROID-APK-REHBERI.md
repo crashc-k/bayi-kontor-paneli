@@ -4,7 +4,7 @@ Uygulama, web panelini (`capacitor.config.json` > `server.url`) telefonda açan 
 
 > **Deneme sürümü, dağıtmayın.** `https://dealerbalance.vercel.app` adresinin bu projeye ait olduğu henüz doğrulanmadı. Uygulama bu adrese kullanıcı adı ve parola gönderir.
 
-Denenen ortam: Windows 10, Node 24, JDK 21, Android SDK Platform 37.0, Build-Tools 36.0.0, Gradle 9.8.2. Debug APK üretildi ve dosya üzerinde incelendi; **telefonda ya da emülatörde henüz açılmadı.**
+Denenen ortam: Windows 10, Node 24, JDK 21, Android SDK Platform 37.0, Build-Tools 36.0.0, Gradle 9.8.2. Debug APK (1.1) üretildi ve dosya üzerinde incelendi; **telefonda ya da emülatörde henüz açılmadı.**
 
 ## Bir kez yapılacak kurulum
 
@@ -57,19 +57,26 @@ En az Android 8.0 (API 26) gerekir. Debug imzası bilgisayara özeldir: başka b
 2. `android/app/build.gradle` içinde `versionCode` değerini bir artırın.
 3. `npm run android:debug` (yayın için aşağıdaki imzalı derleme) ile **APK'yı yeniden derleyin ve telefonlara yeniden kurun**. Yalnız `cap sync` çalıştırmak kurulu uygulamayı değiştirmez.
 
-## Uygulamada çalışmayanlar
+## İndirme ve yazdırma (sürüm 1.1, `versionCode` 2)
 
-Koddan ve Capacitor kaynağından çıkarıldı, cihazda denenmedi.
+**Cihazda ya da emülatörde henüz denenmedi.** Sayfa tarafı tarayıcıda taklit köprüyle, APK ise dosya üzerinde denetlendi.
 
-| Özellik | Neden | Şimdilik |
-| --- | --- | --- |
-| CSV indirme (İşlemler, Cüzdan ekstresi, muhasebe, e-fatura taslağı; JSON dahil) | WebView'da indirme işleyicisi yok; dokununca bir şey olmaz, uyarı da çıkmaz | Tarayıcıdan indirin |
-| Dekont görüntüleme/indirme (Cüzdan) | Aynı | Tarayıcıdan |
-| Makbuz yazdırma (`window.print`) | WebView desteklemez; sessizce hiçbir şey olmaz | Tarayıcıdan |
+**Çalışması için iki şey birlikte gerekir:** site bu sürümle yayınlanmalı (mantık sayfadadır) ve telefonda sürüm 1.1 APK kurulu olmalıdır. Site yayınlanmadan yeni APK bir şey değiştirmez; site yayınlanıp telefonda eski APK kalırsa "uygulamayı güncelleyin ya da tarayıcıdan açın" uyarısı çıkar.
 
-Çok eski WebView sürümlerinde indirme bağlantısı, dosya içeriğini uygulama ekranında gösterebilir; WebView'ı güncelleyin.
+| Özellik | Uygulamada ne olur |
+| --- | --- |
+| CSV/JSON indirme (İşlemler, Cüzdan ekstresi, muhasebe, e-fatura taslağı), dekont | Sistem paylaş ekranı açılır. "İndirilenler"e kaydetme seçeneği telefondaki uygulamalara bağlıdır (Dosyalar, Drive vb.) |
+| Makbuz yazdırma | Android yazdırma ekranı açılır; "PDF olarak kaydet" de buradadır |
 
-WhatsApp ve SMS bağlantıları ile sunucu dışı siteler sistem uygulamasında açılacak şekilde ayarlıdır (Capacitor varsayılanı). Dekont yükleme (dosya seçici) ve kopyalama da cihazda denenmelidir.
+Depolama izni istenmez. Paylaşılan dosyanın geçici kopyası uygulama önbelleğinde durur; sonraki indirmede ve uygulama yeniden açıldığında silinir. Tarayıcı ve PWA davranışı değişmedi.
+
+## Cihazda denenecekler
+
+- Her indirme düğmesi: dosya adı, Türkçe karakterler, Excel'de CSV; paylaş ekranını geri tuşuyla kapatınca "iptal edildi".
+- Makbuz: yazdırma, PDF olarak kaydetme, iptal.
+- Dekont yükleme (dosya seçici) ve kopyalama.
+
+WhatsApp ve SMS bağlantıları ile sunucu dışı siteler sistem uygulamasında açılacak şekilde ayarlıdır (Capacitor varsayılanı).
 
 Sunucuya ulaşılamazsa `mobil-www/index.html` ("Bağlantı yok, tekrar dene") gösterilir (`server.errorPath`). Capacitor bu sayfayı sunucu 4xx/5xx hata kodu döndürdüğünde de gösterir.
 

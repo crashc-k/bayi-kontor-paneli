@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
+import { DownloadLink } from "@/components/native/DownloadLink";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { Icon } from "@/components/ui/Icon";
@@ -67,14 +68,14 @@ export default function WalletPage() {
               <span aria-hidden="true" className="text-fg-subtle">–</span>
               <label htmlFor="w-to" className="sr-only">{t("tx.to")}</label>
               <input id="w-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={`${inputCls} h-8 w-[9.5rem] text-[13px]`} />
-              <a
+              <DownloadLink
                 href={api.statementCsvUrl({ from: dayStart(from), to: nextDayStart(to) })}
-                download
+                fallbackName="cuzdan-ekstresi.csv"
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-medium hover:bg-surface-2"
               >
                 <Icon name="download" className="size-3.5" />
                 {t("wal.downloadCsv")}
-              </a>
+              </DownloadLink>
             </div>
           }
         >
@@ -209,14 +210,14 @@ function RequestsCard({
                 {r.userEmail && canApprove && <p className="truncate text-xs text-fg-subtle">{r.userEmail}</p>}
                 <p className="num text-xs text-fg-subtle">{dateTime(r.createdAt, lang)}</p>
                 {r.hasReceipt && (
-                  <a
+                  <DownloadLink
                     href={api.receiptUrl(r.id)}
-                    download
+                    fallbackName="dekont"
                     className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
                   >
                     <Icon name="download" className="size-3" />
                     {t("wal.viewReceipt")}
-                  </a>
+                  </DownloadLink>
                 )}
                 {r.decidedNote && <p className="mt-0.5 text-xs text-fg-muted">{r.decidedNote}</p>}
               </div>
