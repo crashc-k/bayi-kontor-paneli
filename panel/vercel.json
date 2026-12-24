@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm ci && npm ci --prefix ../neon-topup-test",
   "crons": [
     {
       "path": "/api/cron/reconcile",
