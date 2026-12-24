@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bayi Kontör</string>
+    <string name="title_activity_main">Bayi Kontör</string>
+    <string name="package_name">com.bayikontor.panel</string>
+    <string name="custom_url_scheme">com.bayikontor.panel</string>
+</resources>
