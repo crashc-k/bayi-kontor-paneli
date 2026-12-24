@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { DownloadLink } from "@/components/native/DownloadLink";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { TxDrawer } from "@/components/transactions/TxDrawer";
@@ -123,10 +124,10 @@ function TransactionsInner() {
         title={t("tx.title")}
         subtitle={t("tx.subtitle")}
         action={
-          <a href={csvUrl} download className="inline-flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium hover:bg-surface-2">
+          <DownloadLink href={csvUrl} fallbackName="islemler.csv" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium hover:bg-surface-2">
             <Icon name="download" />
             {t("tx.csv")}
-          </a>
+          </DownloadLink>
         }
       />
 

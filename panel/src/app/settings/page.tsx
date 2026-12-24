@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DownloadLink } from "@/components/native/DownloadLink";
 import { usePrefs, type ThemePref } from "@/components/providers/Prefs";
 import { SecurityAndFxCards } from "@/components/settings/SecurityAndFxCards";
 import { Icon } from "@/components/ui/Icon";
@@ -230,22 +231,22 @@ export default function SettingsPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <a
+                <DownloadLink
                   href={api.accountingCsvUrl({ ...range, part: "sales" })}
-                  download
+                  fallbackName="muhasebe-satis.csv"
                   className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-accent px-3 text-[13px] font-medium text-accent-fg transition-colors hover:bg-accent-hover"
                 >
                   <Icon name="download" className="size-4" />
                   {t("acc.csvSales")}
-                </a>
-                <a
+                </DownloadLink>
+                <DownloadLink
                   href={api.accountingCsvUrl({ ...range, part: "deposits" })}
-                  download
+                  fallbackName="muhasebe-yukleme.csv"
                   className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:bg-surface-2"
                 >
                   <Icon name="download" className="size-4" />
                   {t("acc.csvDeposits")}
-                </a>
+                </DownloadLink>
               </div>
 
               <p className="text-xs text-fg-muted">{t("acc.disclaimer")}</p>

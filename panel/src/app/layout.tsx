@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NativeNotice } from "@/components/native/NativeNotice";
 import { AuthProvider } from "@/components/providers/Auth";
 import { PrefsProvider } from "@/components/providers/Prefs";
 import { PwaRegister } from "@/components/providers/PwaRegister";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PrefsProvider>
           <PwaRegister />
           <AuthProvider>{children}</AuthProvider>
+          <NativeNotice />
         </PrefsProvider>
       </body>
     </html>
