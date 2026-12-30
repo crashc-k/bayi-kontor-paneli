@@ -3,7 +3,7 @@
 Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kararı). Kod değişikliği gerekmiyor.
 
 - [ ] Eşzamanlılık testleri (çift istek, çift toparlama, çift onay) gerçek Neon'da bir kez koşulacak (yerel PGlite sıralı çalışır).
-- [ ] Admin uçlarına gerçek kimlik doğrulama/yetki (şu an yalnız requireDevOrLocal; yerel DB modunda üretimde de açık).
+- [x] Yönetici uçlarının hepsinde gerçek yetki kontrolü var (`requireAdmin`, 2026-12-30 doğrulandı).
 - [x] Toparlama (reconcile) için zamanlayıcı eklendi: `/api/cron/reconcile` + `panel/vercel.json` (`cp-11-somut-eksikler`).
 - [ ] Bakiye sayfasındaki "Onay bekliyor" kartı ve mobil/bayrak görünümü ekranda doğrulanmadı.
 - [x] "Hatalı" ve "İade edildi" süzgeçleri teke indirildi (`FAILED`, `cp-11-somut-eksikler`).
@@ -20,7 +20,8 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [x] Girişte deneme sınırı eklendi (`POST /api/auth/login` 15 dk / 10 hata -> `429 TOO_MANY_ATTEMPTS`, `cp-9`).
 - [x] Özel GitHub deposu: https://github.com/crashc-k/bayi-kontor-paneli (2026-12-22).
 - [x] 2026-12-22 cp-16 denetimi: 10 bulgu kapandı, denetçi ONAY (`cp-17-denetim-duzeltme`).
-- [ ] cp-17 denetiminden kalan bakiyeler: ayrıntı yerel KONTROL-RAPORU.md (depo public).
+- [x] cp-17 denetiminden kalan dört güvenlik maddesi kapandı, denetçi ONAY (`cp-20-guvenlik`).
+- [ ] Diğer bakiyeler: ayrıntı yerel KALAN-BAKIYELER.md (depo public).
 - [ ] Karar: toparlama zamanlayıcısı günde 1 kez; A: böyle kalsın, B: ücretsiz dış zamanlayıcı.
 - [x] Android uygulamasının bağlandığı alan adı kullanıcıya ait (kullanıcı beyanı, 2026-12-24).
 - [ ] Kur ile yeniden fiyatlama çalışmıyor: paketlerde kaynak maliyet alanı doldurulmuyor.
