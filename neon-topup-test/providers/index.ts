@@ -126,7 +126,12 @@ export async function queryConfiguredProviderStatus(
       signal: ctrl.signal,
     });
     if (!res.ok) return { status: 'UNKNOWN', error: `${providerCode}_QUERY_HTTP_${res.status}` };
-    const data = (await res.json().catch(() => null)) as { status?: string; providerRef?: string; error?: string } | null;
+    const data = (await res.json().catch(() => null)) as
+      | { status?: string; referenceId?: string; providerRef?: string; error?: string }
+      | null;
+    // Yanıt, sorulan işlemin kimliğini (POST'ta gönderilen referenceId) birebir taşımıyorsa
+    // başka bir işleme ait olabilir: ne başarı ne iade yazılır.
+    if (data?.referenceId !== transactionId) return { status: 'UNKNOWN', error: `${providerCode}_QUERY_REFERENCE_MISMATCH` };
     if (data?.status === 'SUCCESS' && data.providerRef) {
       return { status: 'SUCCESS', providerRef: `${httpEnv.prefix}-${data.providerRef}` };
     }

@@ -47,6 +47,14 @@ class Mutex {
   }
 }
 
+// Üretimde bellek DB'si hiç kullanılmaz (DB_MODE/LOCAL_DB yanlışlıkla ayarlansa da): veriler kaybolurdu.
+// Denetim yükleme anında değil her kullanımda: `next build` modülü yükler ama sorgu çalıştırmaz.
+function assertNotProduction(): void {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Yerel (bellek içi) veritabanı üretimde kullanılamaz: DATABASE_URL tanımlayın, DB_MODE/LOCAL_DB ayarlarını kaldırın.');
+  }
+}
+
 function createLocalPool(): DbPool {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { PGlite } = require('@electric-sql/pglite') as typeof import('@electric-sql/pglite');
@@ -72,6 +80,7 @@ function createLocalPool(): DbPool {
 
   return {
     async query(text, params) {
+      assertNotProduction();
       const rel = await mutex.acquire();
       try {
         return await run(text, params);
@@ -80,6 +89,7 @@ function createLocalPool(): DbPool {
       }
     },
     async connect() {
+      assertNotProduction();
       let held: (() => void) | null = null;
       return {
         async query(text: string, params?: unknown[]) {

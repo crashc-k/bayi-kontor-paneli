@@ -11,8 +11,10 @@ const g = globalThis as G;
 // Tek seferlik kurulum (hot-reload / çoklu modül örneğinde tekrar çalışmaz). Test bayisinin userId'sini döner.
 // Üretimde bellek DB'ye sessizce düşmek yok: veriler kaybolurdu.
 export function assertDbConfigured(): void {
-  if (process.env.NODE_ENV === "production" && !process.env.DATABASE_URL) {
-    const msg = "DATABASE_URL tanımlı değil: üretimde bellek içi veritabanı kullanılmaz.";
+  if (process.env.NODE_ENV === "production" && (!process.env.DATABASE_URL || isLocalDb)) {
+    const msg = !process.env.DATABASE_URL
+      ? "DATABASE_URL tanımlı değil: üretimde bellek içi veritabanı kullanılmaz."
+      : "DB_MODE/LOCAL_DB yerel veritabanını seçiyor: üretimde bellek içi veritabanı kullanılmaz.";
     console.error(`[db] ${msg}`);
     throw new Error(msg);
   }

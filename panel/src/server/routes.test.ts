@@ -73,6 +73,8 @@ async function main() {
   const totpRow = async (id: string) =>
     (await pool.query(`SELECT totp_secret, totp_enabled FROM users WHERE id = $1`, [id])).rows[0];
   const resetAttempts = () => pool.query(`DELETE FROM login_attempts`);
+  // Yeni zaman adımına geçilmiş gibi: aynı kod penceresinde ardışık işlem yapabilmek için.
+  const freshStep = () => pool.query(`UPDATE users SET totp_last_step = NULL`);
 
   // 2) 2FA açıkken setup mevcut kodu ister; yeni anahtar doğrulanana kadar eskisi etkin
   {
@@ -87,12 +89,14 @@ async function main() {
       assert.equal(r.status, 400, "kodsuz/yanlış kodla setup reddedilmeli");
       assert.deepEqual(await totpRow(id), { totp_secret: first, totp_enabled: true });
     }
+    await freshStep();
     const r = await act({ action: "setup", code: currentTotp(first) });
     assert.equal(r.status, 200);
     const second = (await body(r)).secret as string;
     assert.notEqual(second, first);
     assert.deepEqual(await totpRow(id), { totp_secret: first, totp_enabled: true });
     assert.equal((await doLogin("totp@panel.local", "sifre-12345", "10.0.2.1")).status, 401);
+    await freshStep();
     assert.equal((await doLogin("totp@panel.local", "sifre-12345", "10.0.2.1", currentTotp(first))).status, 200);
     assert.equal((await act({ action: "enable", code: currentTotp(second) })).status, 200);
     assert.deepEqual(await totpRow(id), { totp_secret: second, totp_enabled: true });
@@ -108,6 +112,7 @@ async function main() {
       assert.equal((await act({ action, code: currentTotp(second) })).status, 429, "sınır dolunca doğru kod da beklemeli");
     }
     await resetAttempts();
+    await freshStep();
     assert.equal((await act({ action: "disable", code: currentTotp(second) })).status, 200);
     console.log("[GEÇTİ] 3a: 2FA kod denemeleri sınırlı");
   }
@@ -130,9 +135,83 @@ async function main() {
       assert.equal((await doLogin("limit2@panel.local", "sifre-12345", "10.0.3.2", wrongCode(secret))).status, 401);
     }
     assert.equal((await attempts()).rows[0].count, 9, "parola doğru + TOTP yanlış sayacı sıfırlamamalı");
+    await freshStep();
     assert.equal((await doLogin("limit2@panel.local", "sifre-12345", "10.0.3.2", currentTotp(secret))).status, 200);
     assert.equal((await attempts()).rows.length, 0, "başarılı giriş sıfırlamalı");
     console.log("[GEÇTİ] 3b: sayaç parola denemesinden önce artıyor, yalnız tam başarıda sıfırlanıyor");
+  }
+
+  // 3c) Hesap sınırı IP'den bağımsız
+  {
+    await resetAttempts();
+    await newDealer("hesap@panel.local");
+    const count = async (key: string) =>
+      (await pool.query(`SELECT count FROM login_attempts WHERE key = $1`, [key])).rows[0]?.count;
+    const spray = async (email: string) => {
+      const res = await Promise.all(Array.from({ length: 40 }, (_, i) => doLogin(email, "yanlis", `10.1.0.${i + 1}`)));
+      const out = await Promise.all(res.map(async (r) => `${r.status} ${JSON.stringify(await body(r))}`));
+      return out.sort();
+    };
+    const known = await spray("hesap@panel.local");
+    assert.equal(known.filter((s) => s.startsWith("401")).length, 30, "hesap başına en çok 30 parola denenmeli");
+    assert.equal(known.filter((s) => s.startsWith("429")).length, 10);
+    assert.equal((await doLogin("HESAP@panel.local", "sifre-12345", "10.1.1.1")).status, 429, "sınır dolunca doğru parola da beklemeli");
+    assert.deepEqual(await spray("kayitsiz@panel.local"), known, "kayıtsız e-posta aynı yanıtı vermeli");
+
+    // Tek IP'nin engellenen istekleri hesap sayacını şişirmez; IP olmayan başlık anahtara girmez.
+    await resetAttempts();
+    for (let i = 0; i < 40; i++) await doLogin("hesap@panel.local", "yanlis", "10.1.2.1");
+    assert.equal(await count("acct|hesap@panel.local"), 10);
+    await doLogin("hesap@panel.local", "yanlis", "acct");
+    assert.equal(await count("local|hesap@panel.local"), 1);
+    assert.equal(await count("acct|hesap@panel.local"), 11);
+
+    // Başarılı giriş iki sayacı da sıfırlar.
+    assert.equal((await doLogin("hesap@panel.local", "sifre-12345", "10.1.3.1")).status, 200);
+    assert.equal(await count("acct|hesap@panel.local"), undefined);
+    assert.equal(await count("10.1.3.1|hesap@panel.local"), undefined);
+    console.log("[GEÇTİ] 3c: hesap başına IP'den bağımsız sınır; kayıtsız e-posta aynı yanıt");
+  }
+
+  // 3d) TOTP kodu bir kez geçer
+  {
+    await resetAttempts();
+    const id = await newDealer("tekkod@panel.local");
+    const c = await cookie(id);
+    const act = (b: Json) => twofa.POST(post("/api/auth/2fa", b, { cookie: c }));
+    const enter = (code: string) => doLogin("tekkod@panel.local", "sifre-12345", "10.2.0.1", code);
+    const lastStep = async () => (await pool.query(`SELECT totp_last_step FROM users WHERE id = $1`, [id])).rows[0].totp_last_step;
+    const secret = (await body(await act({ action: "setup" }))).secret as string;
+    const enableCode = currentTotp(secret);
+    assert.equal((await act({ action: "enable", code: enableCode })).status, 200);
+    for (const r of [await enter(enableCode), await act({ action: "disable", code: enableCode }), await act({ action: "setup", code: enableCode })]) {
+      assert.equal((await body(r)).error.code, "INVALID_TOTP_CODE", "etkinleştirmede kullanılan kod tekrar geçmemeli");
+    }
+
+    await resetAttempts();
+    await freshStep();
+    const code = currentTotp(secret);
+    assert.equal((await enter(code)).status, 200);
+    assert.equal((await enter(code)).status, 401, "aynı kodla ikinci giriş reddedilmeli");
+    assert.equal((await enter(currentTotp(secret, -1))).status, 401, "daha eski adımın kodu geçmemeli");
+    assert.equal((await act({ action: "disable", code })).status, 400, "girişte kullanılan kod 2FA ucunda geçmemeli");
+
+    await resetAttempts();
+    await freshStep();
+    const twin = currentTotp(secret);
+    const statuses = (await Promise.all([enter(twin), enter(twin)])).map((r) => r.status).sort();
+    assert.deepEqual(statuses, [200, 401], "eşzamanlı iki istekten yalnız biri geçmeli");
+
+    // Anahtar değişince adım yeni anahtarın koduyla yeniden başlar; kapatınca silinir.
+    await resetAttempts();
+    await freshStep();
+    const next = (await body(await act({ action: "setup", code: currentTotp(secret) }))).secret as string;
+    await pool.query(`UPDATE users SET totp_last_step = 9000000000 WHERE id = $1`, [id]);
+    assert.equal((await act({ action: "enable", code: currentTotp(next) })).status, 200);
+    assert.ok(Number(await lastStep()) < 9000000000);
+    assert.equal((await act({ action: "disable", code: currentTotp(next, 1) })).status, 200);
+    assert.equal(await lastStep(), null);
+    console.log("[GEÇTİ] 3d: TOTP kodu girişte ve 2FA uçlarında bir kez geçiyor");
   }
 
   // 6) Dekont: listede yok, ayrı uçtan yetkili indirme
@@ -200,6 +279,22 @@ async function main() {
       console.error = realError;
       env.NODE_ENV = prevEnv;
       if (prevSecret !== undefined) env.CRON_SECRET = prevSecret;
+    }
+    assert.equal((await health.GET()).status, 200);
+
+    // DATABASE_URL olsa da yerel mod seçilmişse üretimde reddedilir.
+    try {
+      console.error = () => {};
+      env.NODE_ENV = "production";
+      env.DATABASE_URL = "postgres://test.invalid/db";
+      assert.equal((await health.GET()).status, 500);
+      await assert.rejects(() => ensureReady(), /DB_MODE/);
+      await assert.rejects(() => pool.query("SELECT 1"), /üretimde/);
+      await assert.rejects(() => pool.connect(), /üretimde/);
+    } finally {
+      console.error = realError;
+      env.NODE_ENV = prevEnv;
+      delete env.DATABASE_URL;
     }
     assert.equal((await health.GET()).status, 200);
     console.log("[GEÇTİ] 4: üretimde DATABASE_URL yoksa hata; 5: CRON_SECRET yoksa uç kapalı ve loglanıyor");

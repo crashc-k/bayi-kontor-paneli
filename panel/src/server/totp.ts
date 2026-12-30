@@ -53,21 +53,22 @@ function hotp(secret: string, counter: number): string {
   return String(code % 1_000_000).padStart(6, "0");
 }
 
-// Şu anki 30 sn'lik kod (testler için).
-export function currentTotp(secret: string): string {
-  return hotp(secret, Math.floor(Date.now() / 30_000));
+// Şu anki 30 sn'lik kod (testler için); offset komşu adımı verir.
+export function currentTotp(secret: string, offset = 0): string {
+  return hotp(secret, Math.floor(Date.now() / 30_000) + offset);
 }
 
-export function verifyTotp(secret: string, code: string, window = 1): boolean {
+// Kodun ait olduğu zaman adımı; geçersizse null. Birden çok adım eşleşirse en yenisi döner.
+export function matchTotpStep(secret: string, code: string, window = 1): number | null {
   const clean = code.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(clean)) return false;
+  if (!/^\d{6}$/.test(clean)) return null;
   const step = Math.floor(Date.now() / 30_000);
   const a = Buffer.from(clean);
-  for (let w = -window; w <= window; w++) {
+  for (let w = window; w >= -window; w--) {
     const b = Buffer.from(hotp(secret, step + w));
-    if (a.length === b.length && crypto.timingSafeEqual(a, b)) return true;
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) return step + w;
   }
-  return false;
+  return null;
 }
 
 export function otpauthUri(email: string, secret: string, issuer = "BayiKontor"): string {
