@@ -6,8 +6,9 @@ import { usePrefs } from "@/components/providers/Prefs";
 import { PackageList } from "@/components/topup/PackageList";
 import { TopupDialog } from "@/components/topup/TopupDialog";
 import { Icon } from "@/components/ui/Icon";
+import { BrandPickerCards, BrandStage } from "@/components/ui/BrandShowcase";
 import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
-import { Button, Card, Chip, Empty, ErrorState, Field, inputCls, Loading, PageHeader } from "@/components/ui/primitives";
+import { Button, Card, Empty, ErrorState, Field, inputCls, Loading, PageHeader } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useAsync } from "@/lib/useAsync";
@@ -48,29 +49,22 @@ function DigitalInner() {
         <Card bodyClass="p-4 sm:p-5 space-y-4">
           <div>
             <p id="dig-brand-label" className="mb-2 text-[13px] font-medium text-fg-muted">{t("dig.brands")}</p>
-            <div role="group" aria-labelledby="dig-brand-label" className="flex flex-wrap gap-2">
-              <Chip active={brand === "all"} onClick={() => setBrand("all")}>
-                <CategoryBadge category="epin" size="xs" />
-                {t("common.all")}
-              </Chip>
-              {brands.map((b) => (
-                <Chip key={b} active={brand === b} onClick={() => setBrand(b)}>
-                  <BrandMark name={b} size="xs" />
-                  {b}
-                </Chip>
-              ))}
+            <div role="group" aria-labelledby="dig-brand-label">
+              <BrandPickerCards brands={brands} selected={brand} onSelect={setBrand} allLabel={t("common.all")} />
             </div>
           </div>
           <div className="border-t border-line pt-4">
-            {pk.loading ? (
-              <Loading rows={6} label={t("pkg.loading")} />
-            ) : pk.error ? (
-              <ErrorState error={pk.error} onRetry={pk.reload} />
-            ) : filtered.length === 0 ? (
-              <Empty text={t("dig.empty")} />
-            ) : (
-              <PackageList name="dig-pkg" legend={t("quick.package")} packages={filtered} value={pkgId} onChange={setPkgId} showOperator={brand === "all"} />
-            )}
+            <BrandStage brand={brand}>
+              {pk.loading ? (
+                <Loading rows={6} label={t("pkg.loading")} />
+              ) : pk.error ? (
+                <ErrorState error={pk.error} onRetry={pk.reload} />
+              ) : filtered.length === 0 ? (
+                <Empty text={t("dig.empty")} />
+              ) : (
+                <PackageList name="dig-pkg" legend={t("quick.package")} packages={filtered} value={pkgId} onChange={setPkgId} showOperator={brand === "all"} />
+              )}
+            </BrandStage>
           </div>
         </Card>
 

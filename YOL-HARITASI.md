@@ -44,3 +44,9 @@
 
 ### `cp-21-gorsel-alisveris-ekranlari` — `[x]` Tamamlandı
 - `[x]` Ana sayfa 3 büyük görsel alışveriş kısayolu, `QuickTopup`, `/domestic`, `/international`, `/digital` görsel seçiciler ve `/wallet` ekstre başlık hizası düzeltmesi
+
+### `cp-22-marka-resimleri-uretimi` — `[x]` Tamamlandı
+- `[x]` 6 marka için özel 3D afiş/arka plan görselleri (`panel/public/brands/`: Turkcell, Vodafone, Türk Telekom, PUBG Mobile, TikTok, Imo)
+
+### `cp-23-secili-marka-arkaplani` — `[x]` Tamamlandı
+- `[x]` Büyük resimli marka seçim kartları (`BrandPickerCards`), seçili markanın resmi arka planda açılan `BrandStage` + `TopupDialog` arka planı, `/domestic` `flex-wrap` ve `/international` 2 satır paket başlığı

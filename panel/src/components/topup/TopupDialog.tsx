@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { brandImageOf } from "@/components/ui/BrandShowcase";
 import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { Button, cx, errorText, Modal } from "@/components/ui/primitives";
 import type { DictKey } from "@/i18n/dict";
@@ -103,24 +104,34 @@ export function TopupDialog({
     <span className="inline-flex items-center gap-1.5"><BrandMark name={pkg.operator} size="xs" />{pkg.operator}</span>
   );
   const pkgCat = categoryOf(pkg);
+  const brandImg = brandImageOf(pkg.operator);
 
   return (
     <Modal open={open} onClose={close} labelId="topup-dialog-title" dismissable={phase !== "submitting"} title={phase === "result" && result ? t(`result.${result.transaction.status}.title` as DictKey) : t("confirm.title")}>
       {(phase === "confirm" || phase === "submitting" || phase === "error") && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-3">
-            <div className="flex items-center gap-2.5">
-              <BrandMark name={pkg.operator} size="md" />
-              <CategoryBadge category={pkgCat} size="md" />
+          <div className="relative overflow-hidden rounded-xl border border-line bg-surface-2 px-3.5 py-3">
+            {brandImg && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={brandImg} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 size-full object-cover opacity-20" />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-surface/65" />
+              </>
+            )}
+            <div className="relative flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <BrandMark name={pkg.operator} size="md" />
+                <CategoryBadge category={pkgCat} size="md" />
+              </div>
+              <Icon name="chevronRight" className="size-4 text-fg-subtle" />
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Icon name={pkg.type === "digital" ? "gamepad" : "phone"} className="size-4 text-fg-muted" />
+                <span className="num truncate text-sm font-semibold">{formatPhone(phone)}</span>
+              </div>
+              <span className="num shrink-0 rounded-lg bg-accent-soft px-2.5 py-1 text-sm font-bold text-accent">
+                {money(pkg.price, lang)}
+              </span>
             </div>
-            <Icon name="chevronRight" className="size-4 text-fg-subtle" />
-            <div className="flex min-w-0 items-center gap-1.5">
-              <Icon name={pkg.type === "digital" ? "gamepad" : "phone"} className="size-4 text-fg-muted" />
-              <span className="num truncate text-sm font-semibold">{formatPhone(phone)}</span>
-            </div>
-            <span className="num shrink-0 rounded-lg bg-accent-soft px-2.5 py-1 text-sm font-bold text-accent">
-              {money(pkg.price, lang)}
-            </span>
           </div>
           <p className="text-fg-muted">{t("confirm.desc")}</p>
           <dl className="divide-y divide-line rounded-lg border border-line">

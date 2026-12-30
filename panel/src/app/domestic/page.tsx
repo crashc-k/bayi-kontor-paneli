@@ -7,6 +7,7 @@ import { PackageList } from "@/components/topup/PackageList";
 import { PhoneInput, phoneNormalized, phoneValid } from "@/components/topup/PhoneInput";
 import { TopupDialog } from "@/components/topup/TopupDialog";
 import { Icon } from "@/components/ui/Icon";
+import { BrandPickerCards, BrandStage } from "@/components/ui/BrandShowcase";
 import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { Button, Card, Chip, Empty, ErrorState, Loading, PageHeader } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
@@ -66,22 +67,13 @@ function DomesticInner() {
         <Card bodyClass="p-4 sm:p-5 space-y-4">
           <div>
             <p id="op-label" className="mb-2 text-[13px] font-medium text-fg-muted">{t("dom.operators")}</p>
-            <div role="group" aria-labelledby="op-label" className="flex flex-wrap gap-2">
-              <Chip active={op === "all"} onClick={() => setOp("all")}>
-                <CategoryBadge category="all" size="xs" />
-                {t("common.all")}
-              </Chip>
-              {operators.map((o) => (
-                <Chip key={o} active={op === o} onClick={() => setOp(o)}>
-                  <BrandMark name={o} size="xs" />
-                  {o}
-                </Chip>
-              ))}
+            <div role="group" aria-labelledby="op-label">
+              <BrandPickerCards brands={operators} selected={op} onSelect={setOp} allLabel={t("common.all")} />
             </div>
           </div>
           <div>
             <p id="cat-label" className="mb-2 text-[13px] font-medium text-fg-muted">{t("dom.categories")}</p>
-            <div role="group" aria-labelledby="cat-label" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <div role="group" aria-labelledby="cat-label" className="flex flex-wrap gap-2">
               {CATEGORIES.map((c) => (
                 <Chip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>
                   <CategoryBadge category={c.id} size="xs" />
@@ -91,15 +83,17 @@ function DomesticInner() {
             </div>
           </div>
           <div className="border-t border-line pt-4">
-            {pk.loading ? (
-              <Loading rows={6} label={t("pkg.loading")} />
-            ) : pk.error ? (
-              <ErrorState error={pk.error} onRetry={pk.reload} />
-            ) : filtered.length === 0 ? (
-              <Empty text={t("dom.emptyCat")} />
-            ) : (
-              <PackageList name="dom-pkg" legend={t("quick.package")} packages={filtered} value={pkgId} onChange={setPkgId} showOperator={op === "all"} />
-            )}
+            <BrandStage brand={op}>
+              {pk.loading ? (
+                <Loading rows={6} label={t("pkg.loading")} />
+              ) : pk.error ? (
+                <ErrorState error={pk.error} onRetry={pk.reload} />
+              ) : filtered.length === 0 ? (
+                <Empty text={t("dom.emptyCat")} />
+              ) : (
+                <PackageList name="dom-pkg" legend={t("quick.package")} packages={filtered} value={pkgId} onChange={setPkgId} showOperator={op === "all"} />
+              )}
+            </BrandStage>
           </div>
         </Card>
 

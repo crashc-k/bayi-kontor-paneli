@@ -147,7 +147,7 @@ export default function InternationalPage() {
                             <Flag code={pkg.countryCode} />
                             <BrandMark name={pkg.operator} size="sm" />
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-medium">{pkg.title}</p>
+                              <p className="line-clamp-2 text-sm font-medium leading-snug">{pkg.title}</p>
                               <p className="text-xs text-fg-subtle">{pkg.operator}</p>
                             </div>
                           </div>
