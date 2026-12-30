@@ -116,6 +116,7 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending_secret TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_step BIGINT;
       CREATE TABLE IF NOT EXISTS user_sessions (
           token_hash TEXT PRIMARY KEY,
           user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

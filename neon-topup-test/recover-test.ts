@@ -6,6 +6,7 @@ import { reconcileStuckTransactions, refundTransaction, markTransactionSuccess }
 import { depositToWallet, getTransactionHistory, getTransactionDetail, getWalletStatement, getDashboardSummary,
   createDepositRequest, approveDepositRequest, rejectDepositRequest, listDepositRequests, getDepositReceipt, getAccountingReport } from './features';
 import { queryReloadlyStatusByCustomId } from './providers/reloadly';
+import { queryConfiguredProviderStatus } from './providers/index';
 
 // Her çalıştırma kendi taze bayisini kullanır: bakiye == ledger toplamı doğrulanabilir.
 async function createDealer() {
@@ -582,6 +583,46 @@ export async function run() {
       if (saved.secret === undefined) delete process.env.RELOADLY_CLIENT_SECRET; else process.env.RELOADLY_CLIENT_SECRET = saved.secret;
     }
     console.log('[GEÇTİ] R18: eşleşmeyen customIdentifier UNKNOWN sayıldı');
+  }
+
+  // R19: genel HTTP sağlayıcı: yanıtın referenceId'si sorulan işlemle eşleşmiyorsa sonuç uygulanmaz
+  {
+    const realFetch = globalThis.fetch;
+    const saved = { url: process.env.BEST_KONTOR_API_URL, key: process.env.BEST_KONTOR_API_KEY };
+    process.env.BEST_KONTOR_API_URL = 'http://saglayici.invalid';
+    process.env.BEST_KONTOR_API_KEY = 'test-key';
+    let answer: Record<string, unknown> = {};
+    globalThis.fetch = (async () => new Response(JSON.stringify(answer))) as typeof fetch;
+    try {
+      const userId = await createDealer();
+      const txId = await seedStuck(userId, packageId, 'UNKNOWN_PENDING', 10);
+      const reconcile = () =>
+        reconcileStuckTransactions({ userId, statusQuery: (tx) => queryConfiguredProviderStatus('BEST_KONTOR', tx.id).then((r) => r!) });
+      for (const status of ['SUCCESS', 'FAILED']) {
+        for (const referenceId of ['baska-islem', undefined]) {
+          answer = { status, providerRef: '1', referenceId };
+          const rep = await reconcile();
+          assert.equal(rep.stillUnknown, 1, `${status} ${referenceId}`);
+          assert.equal((await getTx(txId)).status, 'UNKNOWN_PENDING');
+          assert.equal(await getBalance(userId), '920.00');
+          assert.equal(await ledgerCount(txId, 'REFUND'), 0);
+        }
+      }
+      answer = { status: 'SUCCESS', providerRef: '7', referenceId: txId };
+      assert.equal((await reconcile()).succeeded, 1);
+      assert.equal((await getTx(txId)).provider_ref, 'BK-7');
+
+      const failedId = await seedStuck(userId, packageId, 'UNKNOWN_PENDING', 10);
+      answer = { status: 'FAILED', referenceId: failedId };
+      assert.equal((await reconcile()).refunded, 1);
+      assert.equal(await ledgerCount(failedId, 'REFUND'), 1);
+      await assertLedgerConsistent(userId);
+    } finally {
+      globalThis.fetch = realFetch;
+      if (saved.url === undefined) delete process.env.BEST_KONTOR_API_URL; else process.env.BEST_KONTOR_API_URL = saved.url;
+      if (saved.key === undefined) delete process.env.BEST_KONTOR_API_KEY; else process.env.BEST_KONTOR_API_KEY = saved.key;
+    }
+    console.log('[GEÇTİ] R19: eşleşmeyen/eksik referenceId belirsiz sayıldı (iade ve başarı yok)');
   }
 
   console.log('\nTÜM RECOVERY / FEATURES TESTLERİ TAMAMLANDI.');

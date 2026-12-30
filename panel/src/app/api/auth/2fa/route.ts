@@ -1,6 +1,7 @@
 import { pool } from "@/server/bootstrap";
 import { requireUser } from "@/server/auth";
-import { generateTotpSecret, otpauthUri, verifyTotp } from "@/server/totp";
+import { generateTotpSecret, matchTotpStep, otpauthUri } from "@/server/totp";
+import { consumeTotp } from "@/server/totpUse";
 import { clearAttempts, consumeAttempt } from "@/server/rateLimit";
 import { ApiError, errorResponse, json, readJson } from "@/server/http";
 
@@ -35,10 +36,13 @@ export async function POST(req: Request) {
     const enabled = Boolean(r.rows[0]?.totp_enabled);
     const rKey = `2fa|${user.id}`;
 
+    const invalid = (message: string) => new ApiError(400, "INVALID_TOTP_CODE", message);
     // Kod denemeleri girişteki gibi sınırlı: önce say, sonra doğrula, başarıda sıfırla.
+    // Etkin anahtarın kodu tek kullanımlıktır.
     const requireCode = async (expected: string, message: string) => {
       await consumeAttempt(rKey);
-      if (!verifyTotp(expected, code)) throw new ApiError(400, "INVALID_TOTP_CODE", message);
+      const used = await consumeTotp(user.id, expected, code);
+      if (used !== "OK") throw invalid(used === "REUSED" ? "Bu kod kullanıldı, yeni kodu bekleyin" : message);
       await clearAttempts(rKey);
     };
     // Güncellemeler yalnız durum okunduğu gibi kaldıysa uygulanır (eşzamanlı istekler).
@@ -62,11 +66,16 @@ export async function POST(req: Request) {
 
     if (action === "enable") {
       if (!pending) throw new ApiError(400, "TOTP_NOT_INITIALIZED", "Önce 2FA kurulumunu başlatın");
-      await requireCode(pending, "6 haneli doğrulama kodu geçersiz");
+      await consumeAttempt(rKey);
+      const step = matchTotpStep(pending, code);
+      if (step === null) throw invalid("6 haneli doğrulama kodu geçersiz");
+      await clearAttempts(rKey);
+      // Yeni anahtarda adım, etkinleştirmede kullanılan koddan başlar (eski anahtarınki silinir).
       const upd = await pool.query(
-        `UPDATE users SET totp_secret = totp_pending_secret, totp_pending_secret = NULL, totp_enabled = TRUE
+        `UPDATE users SET totp_secret = totp_pending_secret, totp_pending_secret = NULL, totp_enabled = TRUE,
+           totp_last_step = $3
          WHERE id = $1 AND totp_pending_secret = $2`,
-        [user.id, pending]
+        [user.id, pending, step]
       );
       changed(upd.rowCount);
       return json({ enabled: true });
@@ -74,7 +83,7 @@ export async function POST(req: Request) {
 
     if (enabled && secret) await requireCode(secret, "Kapatmak için geçerli 6 haneli kod girin");
     const upd = await pool.query(
-      `UPDATE users SET totp_enabled = FALSE, totp_secret = NULL, totp_pending_secret = NULL
+      `UPDATE users SET totp_enabled = FALSE, totp_secret = NULL, totp_pending_secret = NULL, totp_last_step = NULL
        WHERE id = $1 AND totp_enabled = $2 AND totp_secret IS NOT DISTINCT FROM $3`,
       [user.id, enabled, secret]
     );
