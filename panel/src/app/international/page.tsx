@@ -7,9 +7,11 @@ import { PhoneInput, phoneNormalized, phoneValid } from "@/components/topup/Phon
 import { TopupDialog } from "@/components/topup/TopupDialog";
 import { Flag } from "@/components/ui/Flag";
 import { Icon } from "@/components/ui/Icon";
+import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { Button, Card, Chip, cx, Empty, ErrorState, inputCls, Loading, PageHeader } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { countryName, dialCode } from "@/lib/countries";
+import { money } from "@/lib/format";
 import { useAsync } from "@/lib/useAsync";
 
 export default function InternationalPage() {
@@ -109,9 +111,15 @@ export default function InternationalPage() {
                 <div>
                   <p id="intl-op" className="mb-2 text-[13px] font-medium text-fg-muted">{t("intl.operators")}</p>
                   <div role="group" aria-labelledby="intl-op" className="flex flex-wrap gap-2">
-                    <Chip active={op === null} onClick={() => setOp(null)}>{t("common.all")}</Chip>
+                    <Chip active={op === null} onClick={() => setOp(null)}>
+                      <CategoryBadge category="all" size="xs" />
+                      {t("common.all")}
+                    </Chip>
                     {operators.map((o) => (
-                      <Chip key={o} active={op === o} onClick={() => setOp(o)}>{o}</Chip>
+                      <Chip key={o} active={op === o} onClick={() => setOp(o)}>
+                        <BrandMark name={o} size="xs" />
+                        {o}
+                      </Chip>
                     ))}
                   </div>
                 </div>
@@ -132,9 +140,29 @@ export default function InternationalPage() {
                       if (ok) setOpen(true);
                     }}
                   >
-                    {!pkg && <p className="rounded-lg border border-dashed border-line-strong p-3 text-[13px] text-fg-muted">{t("dom.pickPackage")}</p>}
+                    <div className="rounded-lg border border-dashed border-line-strong p-3">
+                      {pkg ? (
+                        <div className="flex items-center justify-between gap-2.5">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Flag code={pkg.countryCode} />
+                            <BrandMark name={pkg.operator} size="sm" />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium">{pkg.title}</p>
+                              <p className="text-xs text-fg-subtle">{pkg.operator}</p>
+                            </div>
+                          </div>
+                          <span className="num shrink-0 text-base font-semibold">{money(pkg.price, lang)}</span>
+                        </div>
+                      ) : (
+                        <p className="flex items-center gap-2 text-[13px] text-fg-muted">
+                          <CategoryBadge category="data" size="sm" />
+                          {t("dom.pickPackage")}
+                        </p>
+                      )}
+                    </div>
                     <PhoneInput id="intl-phone" mode="intl" dial={dial} value={phone} onChange={setPhone} touched={touched} onBlur={() => setTouched(true)} />
                     <Button type="submit" variant="primary" className="w-full" disabled={!ok}>
+                      <Icon name="check" className="size-4" />
                       {t("quick.continue")}
                     </Button>
                   </form>

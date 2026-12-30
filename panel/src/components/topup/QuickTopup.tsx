@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { usePrefs } from "@/components/providers/Prefs";
+import { Flag } from "@/components/ui/Flag";
+import { Icon } from "@/components/ui/Icon";
 import { Button, Card, cx, ErrorState, Field, inputCls, Loading } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { countryName, dialCode } from "@/lib/countries";
@@ -72,8 +74,9 @@ export function QuickTopup() {
                 role="radio"
                 aria-checked={scope === s}
                 onClick={() => changeScope(s)}
-                className={cx("h-8 rounded-md text-[13px] font-medium", scope === s ? "bg-surface text-fg shadow-[0_0_0_1px_var(--line)]" : "text-fg-muted hover:text-fg")}
+                className={cx("inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-[13px] font-medium", scope === s ? "bg-surface text-fg shadow-[0_0_0_1px_var(--line)]" : "text-fg-muted hover:text-fg")}
               >
+                {s === "domestic" ? <Flag code="TR" /> : <Icon name="globe" className="size-4" />}
                 {t(s === "domestic" ? "quick.domestic" : "quick.international")}
               </button>
             ))}
@@ -138,6 +141,7 @@ export function QuickTopup() {
           </Field>
 
           <Button type="submit" variant="primary" className="w-full" disabled={!ready}>
+            <Icon name="check" className="size-4" />
             {t("quick.continue")}
             {pkg && <span className="num opacity-90">· {money(pkg.price, lang)}</span>}
           </Button>

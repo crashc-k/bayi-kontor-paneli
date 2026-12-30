@@ -5,6 +5,8 @@ import { Suspense, useMemo, useState } from "react";
 import { usePrefs } from "@/components/providers/Prefs";
 import { PackageList } from "@/components/topup/PackageList";
 import { TopupDialog } from "@/components/topup/TopupDialog";
+import { Icon } from "@/components/ui/Icon";
+import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { Button, Card, Chip, Empty, ErrorState, Field, inputCls, Loading, PageHeader } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { money } from "@/lib/format";
@@ -47,9 +49,13 @@ function DigitalInner() {
           <div>
             <p id="dig-brand-label" className="mb-2 text-[13px] font-medium text-fg-muted">{t("dig.brands")}</p>
             <div role="group" aria-labelledby="dig-brand-label" className="flex flex-wrap gap-2">
-              <Chip active={brand === "all"} onClick={() => setBrand("all")}>{t("common.all")}</Chip>
+              <Chip active={brand === "all"} onClick={() => setBrand("all")}>
+                <CategoryBadge category="epin" size="xs" />
+                {t("common.all")}
+              </Chip>
               {brands.map((b) => (
                 <Chip key={b} active={brand === b} onClick={() => setBrand(b)}>
+                  <BrandMark name={b} size="xs" />
                   {b}
                 </Chip>
               ))}
@@ -81,32 +87,52 @@ function DigitalInner() {
               <div className="rounded-lg border border-dashed border-line-strong p-3">
                 {pkg ? (
                   <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{pkg.title}</p>
-                      <p className="text-xs text-fg-subtle">{pkg.operator}</p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <BrandMark name={pkg.operator} size="md" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{pkg.title}</p>
+                        <p className="text-xs text-fg-subtle">{pkg.operator}</p>
+                      </div>
                     </div>
-                    <span className="num text-base font-semibold">{money(pkg.price, lang)}</span>
+                    <span className="num shrink-0 text-base font-semibold">{money(pkg.price, lang)}</span>
                   </div>
                 ) : (
-                  <p className="text-[13px] text-fg-muted">{t("dig.pickPackage")}</p>
+                  <p className="flex items-center gap-2 text-[13px] text-fg-muted">
+                    <CategoryBadge category="epin" size="sm" />
+                    {t("dig.pickPackage")}
+                  </p>
                 )}
               </div>
               <Field id="dig-target" label={t("dig.targetLabel")} hint={t("dig.targetHint")} error={idErr}>
-                <input
-                  id="dig-target"
-                  type="text"
-                  autoComplete="off"
-                  maxLength={40}
-                  value={targetId}
-                  onChange={(e) => setTargetId(e.target.value)}
-                  onBlur={() => setTouched(true)}
-                  aria-invalid={!!idErr}
-                  aria-describedby={idErr ? "dig-target-err" : "dig-target-hint"}
-                  placeholder={t("dig.targetPlaceholder")}
-                  className={`${inputCls} font-mono`}
-                />
+                <div className="relative">
+                  <Icon name="gamepad" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
+                  <input
+                    id="dig-target"
+                    type="text"
+                    autoComplete="off"
+                    maxLength={40}
+                    value={targetId}
+                    onChange={(e) => setTargetId(e.target.value)}
+                    onBlur={() => setTouched(true)}
+                    aria-invalid={!!idErr}
+                    aria-describedby={idErr ? "dig-target-err" : "dig-target-hint"}
+                    placeholder={t("dig.targetPlaceholder")}
+                    className={`${inputCls} pl-9 pr-9 font-mono`}
+                  />
+                  {idValid && (
+                    <span aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full bg-ok-soft text-ok">
+                      <Icon name="check" className="size-3.5" />
+                    </span>
+                  )}
+                  {idErr && (
+                    <span aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full bg-err-soft text-err">
+                      <Icon name="x" className="size-3.5" />
+                    </span>
+                  )}
+                </div>
               </Field>
               <Button type="submit" variant="primary" className="w-full" disabled={!ok}>
+                <Icon name="check" className="size-4" />
                 {t("quick.continue")}
               </Button>
               <p className="text-xs text-fg-subtle">{t("dig.taxNote")}</p>

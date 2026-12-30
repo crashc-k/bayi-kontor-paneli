@@ -7,7 +7,9 @@ import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { QuickTopup } from "@/components/topup/QuickTopup";
 import { TxTable } from "@/components/transactions/TxTable";
+import { Flag } from "@/components/ui/Flag";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { CategoryBadge } from "@/components/ui/Visuals";
 import { Card, Empty, ErrorState, Loading, PageHeader, Skeleton } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { money, percent } from "@/lib/format";
@@ -49,6 +51,49 @@ export default function DashboardPage() {
           />
         </div>
       )}
+
+      <div className="mb-5 grid grid-cols-3 gap-3">
+        <Link
+          href="/domestic"
+          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition-colors hover:border-accent hover:bg-accent-soft/40"
+        >
+          <span className="relative shrink-0">
+            <CategoryBadge category="tl" size="lg" />
+            <span className="absolute -bottom-1 -right-1 rounded-sm bg-surface p-0.5 shadow-xs">
+              <Flag code="TR" />
+            </span>
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">{t("nav.domestic")}</span>
+            <span className="hidden text-xs text-fg-muted sm:block">TL · GB · Dk · SMS</span>
+          </span>
+        </Link>
+        <Link
+          href="/international"
+          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition-colors hover:border-accent hover:bg-accent-soft/40"
+        >
+          <CategoryBadge category="data" size="lg" />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">{t("nav.international")}</span>
+            <span className="hidden items-center gap-1 pt-0.5 sm:flex">
+              <Flag code="PK" />
+              <Flag code="AF" />
+              <Flag code="AZ" />
+              <Flag code="DE" />
+            </span>
+          </span>
+        </Link>
+        <Link
+          href="/digital"
+          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition-colors hover:border-accent hover:bg-accent-soft/40"
+        >
+          <CategoryBadge category="epin" size="lg" />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">{t("nav.digital")}</span>
+            <span className="hidden text-xs text-fg-muted sm:block">PUBG · TikTok · Imo</span>
+          </span>
+        </Link>
+      </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-5">

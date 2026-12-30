@@ -6,6 +6,8 @@ import { usePrefs } from "@/components/providers/Prefs";
 import { PackageList } from "@/components/topup/PackageList";
 import { PhoneInput, phoneNormalized, phoneValid } from "@/components/topup/PhoneInput";
 import { TopupDialog } from "@/components/topup/TopupDialog";
+import { Icon } from "@/components/ui/Icon";
+import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { Button, Card, Chip, Empty, ErrorState, Loading, PageHeader } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { CATEGORIES, categoryOf, DOMESTIC_OPERATORS, type Category } from "@/lib/categories";
@@ -65,9 +67,13 @@ function DomesticInner() {
           <div>
             <p id="op-label" className="mb-2 text-[13px] font-medium text-fg-muted">{t("dom.operators")}</p>
             <div role="group" aria-labelledby="op-label" className="flex flex-wrap gap-2">
-              <Chip active={op === "all"} onClick={() => setOp("all")}>{t("common.all")}</Chip>
+              <Chip active={op === "all"} onClick={() => setOp("all")}>
+                <CategoryBadge category="all" size="xs" />
+                {t("common.all")}
+              </Chip>
               {operators.map((o) => (
                 <Chip key={o} active={op === o} onClick={() => setOp(o)}>
+                  <BrandMark name={o} size="xs" />
                   {o}
                 </Chip>
               ))}
@@ -78,6 +84,7 @@ function DomesticInner() {
             <div role="group" aria-labelledby="cat-label" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
               {CATEGORIES.map((c) => (
                 <Chip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>
+                  <CategoryBadge category={c.id} size="xs" />
                   {t(c.label)}
                 </Chip>
               ))}
@@ -109,14 +116,20 @@ function DomesticInner() {
               <div className="rounded-lg border border-dashed border-line-strong p-3">
                 {pkg ? (
                   <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{pkg.title}</p>
-                      <p className="text-xs text-fg-subtle">{pkg.operator}</p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <BrandMark name={pkg.operator} size="md" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{pkg.title}</p>
+                        <p className="text-xs text-fg-subtle">{pkg.operator}</p>
+                      </div>
                     </div>
-                    <span className="num text-base font-semibold">{money(pkg.price, lang)}</span>
+                    <span className="num shrink-0 text-base font-semibold">{money(pkg.price, lang)}</span>
                   </div>
                 ) : (
-                  <p className="text-[13px] text-fg-muted">{t("dom.pickPackage")}</p>
+                  <p className="flex items-center gap-2 text-[13px] text-fg-muted">
+                    <CategoryBadge category="tl" size="sm" />
+                    {t("dom.pickPackage")}
+                  </p>
                 )}
               </div>
               {trFavs.length > 0 && (
@@ -153,6 +166,7 @@ function DomesticInner() {
               )}
               <div className="flex gap-2">
                 <Button type="submit" variant="primary" className="flex-1" disabled={!ok}>
+                  <Icon name="check" className="size-4" />
                   {t("quick.continue")}
                 </Button>
                 {phoneOk && (

@@ -62,16 +62,16 @@ export default function WalletPage() {
           id="statement"
           bodyClass=""
           action={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-1.5 sm:flex-nowrap">
               <label htmlFor="w-from" className="sr-only">{t("tx.from")}</label>
-              <input id="w-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} h-8 w-[9.5rem] text-[13px]`} />
+              <input id="w-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} h-8 w-[8.25rem] px-2 text-xs`} />
               <span aria-hidden="true" className="text-fg-subtle">–</span>
               <label htmlFor="w-to" className="sr-only">{t("tx.to")}</label>
-              <input id="w-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={`${inputCls} h-8 w-[9.5rem] text-[13px]`} />
+              <input id="w-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={`${inputCls} h-8 w-[8.25rem] px-2 text-xs`} />
               <DownloadLink
                 href={api.statementCsvUrl({ from: dayStart(from), to: nextDayStart(to) })}
                 fallbackName="cuzdan-ekstresi.csv"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-medium hover:bg-surface-2"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-medium hover:bg-surface-2"
               >
                 <Icon name="download" className="size-3.5" />
                 {t("wal.downloadCsv")}

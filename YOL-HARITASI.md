@@ -38,3 +38,9 @@
 
 ### `cp-16-android-apk` — `[x]` Tamamlandı
 - `[x]` **4.2** Capacitor Android APK yapılandırması (`panel/capacitor.config.json` + `panel/ANDROID-APK-REHBERI.md`)
+
+### `cp-20-imge-bilesenleri` — `[x]` Tamamlandı
+- `[x]` Evrensel operatör/marka amblemleri (`BrandMark`) ve kategori piktogramları (`CategoryBadge`), paket kartları, telefon girişi (`✓`/`✕`) ve onay diyaloğu görsel özet bandı
+
+### `cp-21-gorsel-alisveris-ekranlari` — `[x]` Tamamlandı
+- `[x]` Ana sayfa 3 büyük görsel alışveriş kısayolu, `QuickTopup`, `/domestic`, `/international`, `/digital` görsel seçiciler ve `/wallet` ekstre başlık hizası düzeltmesi
