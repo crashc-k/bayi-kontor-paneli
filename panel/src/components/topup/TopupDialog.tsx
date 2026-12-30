@@ -5,9 +5,11 @@ import { useRef, useState } from "react";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { Button, cx, errorText, Modal } from "@/components/ui/primitives";
 import type { DictKey } from "@/i18n/dict";
 import { api, ApiFailure, newIdempotencyKey, type Pkg, type TopupResult, type TxStatus } from "@/lib/api";
+import { categoryOf } from "@/lib/categories";
 import { countryName } from "@/lib/countries";
 import { Flag } from "@/components/ui/Flag";
 import { formatPhone, money } from "@/lib/format";
@@ -96,13 +98,30 @@ export function TopupDialog({
     error instanceof ApiFailure && (error.code === "NETWORK" || error.status >= 500 || error.code === "IDEMPOTENCY_KEY_CONFLICT");
 
   const operatorLabel = pkg.type === "international" ? (
-    <span className="inline-flex items-center gap-1.5"><Flag code={pkg.countryCode} />{countryName(pkg.countryCode, lang)} · {pkg.operator}</span>
-  ) : pkg.operator;
+    <span className="inline-flex items-center gap-1.5"><Flag code={pkg.countryCode} /><BrandMark name={pkg.operator} size="xs" />{countryName(pkg.countryCode, lang)} · {pkg.operator}</span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5"><BrandMark name={pkg.operator} size="xs" />{pkg.operator}</span>
+  );
+  const pkgCat = categoryOf(pkg);
 
   return (
     <Modal open={open} onClose={close} labelId="topup-dialog-title" dismissable={phase !== "submitting"} title={phase === "result" && result ? t(`result.${result.transaction.status}.title` as DictKey) : t("confirm.title")}>
       {(phase === "confirm" || phase === "submitting" || phase === "error") && (
         <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-3">
+            <div className="flex items-center gap-2.5">
+              <BrandMark name={pkg.operator} size="md" />
+              <CategoryBadge category={pkgCat} size="md" />
+            </div>
+            <Icon name="chevronRight" className="size-4 text-fg-subtle" />
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Icon name={pkg.type === "digital" ? "gamepad" : "phone"} className="size-4 text-fg-muted" />
+              <span className="num truncate text-sm font-semibold">{formatPhone(phone)}</span>
+            </div>
+            <span className="num shrink-0 rounded-lg bg-accent-soft px-2.5 py-1 text-sm font-bold text-accent">
+              {money(pkg.price, lang)}
+            </span>
+          </div>
           <p className="text-fg-muted">{t("confirm.desc")}</p>
           <dl className="divide-y divide-line rounded-lg border border-line">
             <Row label={t("confirm.operator")} value={operatorLabel} />
@@ -130,6 +149,7 @@ export function TopupDialog({
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button onClick={close} disabled={phase === "submitting"}>
+              <Icon name="close" className="size-4" />
               {t("common.cancel")}
             </Button>
             {phase === "error" && !retryable ? null : (
@@ -142,7 +162,10 @@ export function TopupDialog({
                 ) : phase === "error" ? (
                   t("result.retrySame")
                 ) : (
-                  t("confirm.submit")
+                  <>
+                    <Icon name="check" className="size-4" />
+                    {t("confirm.submit")}
+                  </>
                 )}
               </Button>
             )}

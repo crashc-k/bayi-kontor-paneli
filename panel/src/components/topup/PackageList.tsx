@@ -2,6 +2,7 @@
 
 import { usePrefs } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
+import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { cx } from "@/components/ui/primitives";
 import type { DictKey } from "@/i18n/dict";
 import type { Pkg } from "@/lib/api";
@@ -43,11 +44,15 @@ export function PackageList({
               )}
             >
               <input type="radio" name={name} value={p.id} checked={checked} onChange={() => onChange(p.id)} className="sr-only" />
-              <span
-                aria-hidden="true"
-                className={cx("grid size-5 shrink-0 place-items-center rounded-full border", checked ? "border-accent bg-accent text-accent-fg" : "border-line-strong")}
-              >
-                {checked && <Icon name="check" className="size-3" />}
+              <span className="relative shrink-0">
+                <CategoryBadge category={cat} size="md" />
+                {showOperator && (
+                  <BrandMark
+                    name={p.operator}
+                    size="xs"
+                    className="absolute -bottom-1 -right-1 ring-2 ring-surface"
+                  />
+                )}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-sm font-medium leading-snug">{p.title}</span>
@@ -55,7 +60,15 @@ export function PackageList({
                   {[showOperator ? p.operator : null, p.type === "domestic" || cat !== "tl" ? t(`cat.${cat}` as DictKey) : null].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              <span className="num text-right text-sm font-semibold">{money(p.price, lang)}</span>
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <span className="num text-right text-sm font-semibold">{money(p.price, lang)}</span>
+                <span
+                  aria-hidden="true"
+                  className={cx("grid size-5 place-items-center rounded-full border", checked ? "border-accent bg-accent text-accent-fg" : "border-line-strong")}
+                >
+                  {checked && <Icon name="check" className="size-3" />}
+                </span>
+              </span>
             </label>
           );
         })}
