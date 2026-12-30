@@ -1,7 +1,7 @@
 import { pool } from "@/server/bootstrap";
 import { requireUser } from "@/server/auth";
 import { generateTotpSecret, matchTotpStep, otpauthUri } from "@/server/totp";
-import { useTotp } from "@/server/totpUse";
+import { consumeTotp } from "@/server/totpUse";
 import { clearAttempts, consumeAttempt } from "@/server/rateLimit";
 import { ApiError, errorResponse, json, readJson } from "@/server/http";
 
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     // Etkin anahtarın kodu tek kullanımlıktır.
     const requireCode = async (expected: string, message: string) => {
       await consumeAttempt(rKey);
-      const used = await useTotp(user.id, expected, code);
+      const used = await consumeTotp(user.id, expected, code);
       if (used !== "OK") throw invalid(used === "REUSED" ? "Bu kod kullanıldı, yeni kodu bekleyin" : message);
       await clearAttempts(rKey);
     };

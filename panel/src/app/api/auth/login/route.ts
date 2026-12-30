@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import { pool, ensureReady } from "@/server/bootstrap";
 import { createSession, sessionCookieHeader, verifyPassword } from "@/server/auth";
-import { useTotp } from "@/server/totpUse";
+import { consumeTotp } from "@/server/totpUse";
 import { clearAttempts, consumeAttempt } from "@/server/rateLimit";
 import { ApiError, errorResponse, json, readJson, reqString } from "@/server/http";
 
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
       if (!totpCode) {
         throw new ApiError(401, "TOTP_REQUIRED", "2 adımlı doğrulama kodu gerekli");
       }
-      const used = await useTotp(u.id as string, u.totp_secret as string, totpCode);
+      const used = await consumeTotp(u.id as string, u.totp_secret as string, totpCode);
       if (used !== "OK") {
         throw new ApiError(
           401,
