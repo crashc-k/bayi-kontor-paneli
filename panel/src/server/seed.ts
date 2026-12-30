@@ -42,21 +42,28 @@ const PHONES_TR = ["05321112233", "05424445566", "05059998877", "05367771122", "
 const PHONES_INTL = ["+923001234567", "+994501234567", "+966501234567", "+93701234567"];
 const TARGETS_DG = ["5123456789", "@ornek_yayinci", "imo_445566"];
 
-export async function seedPanelData(): Promise<void> {
+export async function seedCatalogPackages(): Promise<number> {
+  let added = 0;
   for (const p of PACKAGES) {
     const taxType = p[7] === "EPIN" ? "KDV_20" : p[1] === "TR" ? "OZEL_MATRAH" : "YURTDISI";
-    await pool.query(
+    const r = await pool.query(
       `INSERT INTO packages (provider_code, country_code, operator_name, external_package_id, title, cost_price, sale_price, category, tax_type)
        SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9
        WHERE NOT EXISTS (SELECT 1 FROM packages WHERE external_package_id = $4)`,
       [...p, taxType]
     );
+    added += r.rowCount ?? 0;
   }
   await pool.query(`
     UPDATE packages SET tax_type = 'KDV_20' WHERE category = 'EPIN' AND tax_type IS NULL;
     UPDATE packages SET tax_type = 'OZEL_MATRAH' WHERE country_code = 'TR' AND COALESCE(category, '') <> 'EPIN' AND tax_type IS NULL;
     UPDATE packages SET tax_type = 'YURTDISI' WHERE country_code <> 'TR' AND COALESCE(category, '') <> 'EPIN' AND tax_type IS NULL;
   `);
+  return added;
+}
+
+export async function seedPanelData(): Promise<void> {
+  await seedCatalogPackages();
 
   const u = await pool.query(`SELECT id FROM users WHERE email = $1`, [DEALER_EMAIL]);
   if (u.rowCount === 0) throw new Error("SEED: test bayisi yok (setup çalışmadı)");
