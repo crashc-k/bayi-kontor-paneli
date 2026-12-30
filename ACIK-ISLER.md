@@ -35,4 +35,4 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [ ] Yayın için imza anahtarı (kullanıcı üretir, depoya girmez) ve Play Store kuralları.
 - [x] Canlı site güncel depoya bağlandı ve yayınlandı (`c36b0f4`, 2026-12-24); main dalına her gönderim artık canlıya çıkar.
 - [x] Vercel ortam değişkenleri eklendi, site Neon ile yeniden yayınlandı (2026-12-30).
-- [ ] İlk yönetici hesabını kullanıcı açacak, ardından canlıda giriş denenecek.
+- [x] İlk yönetici hesabı açıldı, canlıda giriş yapıldı; genel bakış, yurtiçi, uluslararası, bakiye, işlemler, raporlar, işlem takip ve ayarlar sayfaları açılıyor (2026-12-30). Dijital sayfası ve yazma işlemleri canlıda denenmedi.
