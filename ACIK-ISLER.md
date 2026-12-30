@@ -31,7 +31,8 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [x] Android projesi ve deneme APK'sı üretildi, rehber tamamlandı (`panel/ANDROID-APK-REHBERI.md`).
 - [ ] APK telefonda açılıp denenecek (giriş, yükleme, dekont seçme, WhatsApp, bağlantı yok sayfası).
 - [x] Uygulamaya CSV/dekont indirme ve makbuz yazdırma eklendi (`cp-19`, APK 1.1); telefonda denenmedi.
-- [ ] İndirme ve yazdırmanın çalışması için site cp-19 ile yayınlanacak; GitHub gönderimi tamam, depoda Vercel yayın kaydı yok (2026-12-24).
+- [x] Site cp-19 kodunu içeren sürümle yayında (`c36b0f4`).
 - [ ] Yayın için imza anahtarı (kullanıcı üretir, depoya girmez) ve Play Store kuralları.
 - [x] Canlı site güncel depoya bağlandı ve yayınlandı (`c36b0f4`, 2026-12-24); main dalına her gönderim artık canlıya çıkar.
-- [ ] Vercel ortam değişkenleri (`DATABASE_URL`, `CRON_SECRET`) kullanıcı tarafından eklenecek, ardından yeniden yayın ve ilk yönetici hesabı.
+- [x] Vercel ortam değişkenleri eklendi, site Neon ile yeniden yayınlandı (2026-12-30).
+- [ ] İlk yönetici hesabını kullanıcı açacak, ardından canlıda giriş denenecek.
