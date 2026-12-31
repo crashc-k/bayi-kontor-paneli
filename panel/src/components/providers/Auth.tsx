@@ -22,6 +22,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [checked, setChecked] = useState(false);
 
   const isLogin = pathname === "/login";
+  const isChangePassword = pathname === "/change-password";
 
   useEffect(() => {
     let alive = true;
@@ -45,8 +46,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!checked) return;
     if (!user && !isLogin) router.replace("/login");
-    if (user && isLogin) router.replace("/");
-  }, [checked, user, isLogin, router]);
+    if (user && user.mustChangePassword && !isChangePassword) router.replace("/change-password");
+    if (user && !user.mustChangePassword && isLogin) router.replace("/");
+    if (user && user.mustChangePassword && isLogin) router.replace("/change-password");
+  }, [checked, user, isLogin, isChangePassword, router]);
 
   const logout = async () => {
     await api.logout().catch(() => undefined);
@@ -54,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   };
 
-  if (isLogin) {
+  if (isLogin || (isChangePassword && user)) {
     return (
       <Ctx.Provider value={{ user, loading: !checked, setUser, logout }}>
         {children}

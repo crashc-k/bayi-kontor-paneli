@@ -11,6 +11,7 @@ export type AuthUser = {
   email: string;
   fullName: string;
   role: string;
+  mustChangePassword?: boolean;
 };
 
 export function hashPassword(password: string): string {
@@ -75,12 +76,18 @@ export async function deleteSession(req: Request): Promise<void> {
   await pool.query(`DELETE FROM user_sessions WHERE token_hash = $1`, [hashToken(token)]);
 }
 
+export function getSessionTokenHash(req: Request): string | null {
+  const token = readCookie(req, SESSION_COOKIE);
+  if (!token || token.length < 20) return null;
+  return hashToken(token);
+}
+
 export async function getSessionUser(req: Request): Promise<AuthUser | null> {
   await ensureReady();
   const token = readCookie(req, SESSION_COOKIE);
   if (!token || token.length < 20) return null;
   const r = await pool.query(
-    `SELECT u.id, u.email, u.full_name, u.role
+    `SELECT u.id, u.email, u.full_name, u.role, u.must_change_password, u.is_active
      FROM user_sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
@@ -88,7 +95,14 @@ export async function getSessionUser(req: Request): Promise<AuthUser | null> {
   );
   if (r.rowCount === 0) return null;
   const row = r.rows[0];
-  return { id: row.id as string, email: row.email as string, fullName: row.full_name as string, role: row.role as string };
+  if (row.is_active === false) return null;
+  return {
+    id: row.id as string,
+    email: row.email as string,
+    fullName: row.full_name as string,
+    role: row.role as string,
+    mustChangePassword: Boolean(row.must_change_password),
+  };
 }
 
 export async function requireUser(req: Request): Promise<AuthUser> {

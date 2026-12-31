@@ -96,6 +96,21 @@ export type AuthUser = {
   email: string;
   fullName: string;
   role: string;
+  mustChangePassword?: boolean;
+};
+
+export type AdminUserItem = {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  created_at: string;
+  has_password: boolean;
+  must_change_password: boolean;
+  is_active: boolean;
+  password_changed_at: string | null;
+  balance: string;
+  currency: string;
 };
 
 export type AuditLogItem = {
@@ -236,6 +251,25 @@ export const api = {
       body: JSON.stringify(body),
     }),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  changePassword: (body: { currentPassword: string; newPassword: string; confirmPassword: string }) =>
+    request<{ ok: boolean; mustChangePassword: boolean }>("/api/auth/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  adminUsers: () => request<{ users: AdminUserItem[] }>("/api/admin/users"),
+  adminCreateUser: (body: { email: string; fullName: string; password: string; role?: "DEALER" | "ADMIN"; mustChangePassword?: boolean }) =>
+    request<{ user: AdminUserItem }>("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  adminSetUserPassword: (body: { userId: string; password?: string; mustChangePassword?: boolean; isActive?: boolean }) =>
+    request<{ ok: boolean }>("/api/admin/users/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   dashboard: () => request<Dashboard>("/api/dashboard"),
   packages: (p: { type?: "domestic" | "international" | "digital"; country?: string; operator?: string }) =>
     request<{ packages: Pkg[] }>(`/api/packages${qs(p)}`),

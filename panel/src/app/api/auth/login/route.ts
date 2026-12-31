@@ -22,8 +22,16 @@ export async function POST(req: Request) {
   try {
     await ensureReady();
     const body = await readJson(req);
-    const email = reqString(body.email, "email", 200).toLowerCase();
+    const emailRaw = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
+
+    if (!emailRaw || !password) {
+      throw new ApiError(400, "EMPTY_EMAIL_OR_PASSWORD", "E-posta ve şifre alanları zorunludur");
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) {
+      throw new ApiError(400, "INVALID_EMAIL_FORMAT", "Geçerli bir e-posta adresi girin");
+    }
+    const email = reqString(emailRaw, "email", 200).toLowerCase();
     const rKey = rateKey(req, email);
     const accountKey = `acct|${email}`; // IP anahtarlarıyla çakışmaz: "acct" bir IP olamaz
     // Deneme, parola/kod kontrolünden önce sayılır; yalnız tam başarılı giriş sıfırlar.
@@ -31,19 +39,30 @@ export async function POST(req: Request) {
     await consumeAttempt(rKey);
     await consumeAttempt(accountKey, ACCOUNT_MAX_ATTEMPTS);
 
-    if (!password || password.length > 200) {
+    if (password.length > 200) {
       throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
     }
 
     const r = await pool.query(
-      `SELECT id, email, full_name, role, password_hash, totp_secret, totp_enabled FROM users WHERE lower(email) = $1`,
+      `SELECT id, email, full_name, role, password_hash, must_change_password, is_active, totp_secret, totp_enabled
+       FROM users WHERE lower(email) = $1`,
       [email]
     );
     if (r.rowCount === 0) {
       throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
     }
     const u = r.rows[0];
-    if (!verifyPassword(password, u.password_hash as string | null)) {
+    if (u.is_active === false) {
+      throw new ApiError(403, "ACCOUNT_DISABLED", "Bu hesap pasif durumdadır. Yöneticiyle iletişime geçin");
+    }
+    if (!u.password_hash) {
+      throw new ApiError(
+        403,
+        "PASSWORD_NOT_SET",
+        "Bu hesabın şifresi henüz tanımlanmamış. Yönetici panelinden (Ayarlar → Bayi & Şifre Yönetimi) şifre belirleyin"
+      );
+    }
+    if (!verifyPassword(password, u.password_hash as string)) {
       throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
     }
     if (u.totp_enabled && u.totp_secret) {
@@ -65,7 +84,13 @@ export async function POST(req: Request) {
     await clearAttempts(accountKey);
     const { token, maxAgeSeconds } = await createSession(u.id as string);
     const res = json({
-      user: { id: u.id, email: u.email, fullName: u.full_name, role: u.role },
+      user: {
+        id: u.id,
+        email: u.email,
+        fullName: u.full_name,
+        role: u.role,
+        mustChangePassword: Boolean(u.must_change_password),
+      },
     });
     res.headers.set("Set-Cookie", sessionCookieHeader(token, maxAgeSeconds));
     return res;

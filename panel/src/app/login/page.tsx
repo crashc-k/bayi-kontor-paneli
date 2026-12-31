@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button, Card, errorText, Field, inputCls } from "@/components/ui/primitives";
 import { api, ApiFailure, IS_DEV } from "@/lib/api";
 
@@ -19,15 +20,21 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
+  const errCode = error instanceof ApiFailure ? error.code : null;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || !email.trim() || !password) return;
+    if (busy) return;
+    if (!email.trim() || !password) {
+      setError(new ApiFailure("EMPTY_EMAIL_OR_PASSWORD", t("err.EMPTY_EMAIL_OR_PASSWORD"), 400));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const r = await api.login({ email: email.trim(), password, ...(needTotp ? { totpCode: totpCode.trim() } : {}) });
       setUser(r.user);
-      router.replace("/");
+      router.replace(r.user.mustChangePassword ? "/change-password" : "/");
     } catch (err) {
       if (err instanceof ApiFailure && err.code === "TOTP_REQUIRED") {
         setNeedTotp(true);
@@ -50,7 +57,7 @@ export default function LoginPage() {
         </div>
 
         <Card>
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-4" noValidate>
             <Field id="login-email" label={t("auth.email")}>
               <input
                 id="login-email"
@@ -64,14 +71,12 @@ export default function LoginPage() {
               />
             </Field>
             <Field id="login-password" label={t("auth.password")}>
-              <input
+              <PasswordInput
                 id="login-password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={inputCls}
+                onChange={setPassword}
               />
             </Field>
 
@@ -93,10 +98,27 @@ export default function LoginPage() {
             )}
 
             {error !== null && (
-              <p role="alert" className="flex items-start gap-2 rounded-lg bg-err-soft p-3 text-[13px] text-err">
-                <Icon name="alert" className="mt-0.5 size-4" />
-                {errorText(t, error)}
-              </p>
+              <div role="alert" className="space-y-1.5 rounded-lg bg-err-soft p-3 text-[13px] text-err">
+                <p className="flex items-start gap-2 font-medium">
+                  <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
+                  <span>{errorText(t, error)}</span>
+                </p>
+                {errCode === "PASSWORD_NOT_SET" && (
+                  <p className="pl-6 text-xs text-fg-muted">
+                    Çözüm: Yönetici hesabınızla giriş yapıp <strong>Ayarlar → Bayi &amp; Şifre Yönetimi</strong> bölümünden bu hesaba şifre atayın.
+                  </p>
+                )}
+                {(errCode === "INVALID_CREDENTIALS" || errCode === "WRONG_PASSWORD") && (
+                  <p className="pl-6 text-xs text-fg-muted">
+                    İpucu: Göz simgesine basarak şifreyi kontrol edin. Unuttuysanız yöneticiden sıfırlama isteyin.
+                  </p>
+                )}
+                {errCode === "TOO_MANY_ATTEMPTS" && (
+                  <p className="pl-6 text-xs text-fg-muted">
+                    Güvenlik için giriş geçici olarak durduruldu. 15 dakika sonra tekrar deneyin.
+                  </p>
+                )}
+              </div>
             )}
 
             <Button type="submit" variant="primary" className="w-full" disabled={busy} aria-busy={busy}>

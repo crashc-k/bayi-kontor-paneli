@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DownloadLink } from "@/components/native/DownloadLink";
 import { usePrefs, type ThemePref } from "@/components/providers/Prefs";
+import { PasswordAndUsersCards } from "@/components/settings/PasswordAndUsersCards";
 import { SecurityAndFxCards } from "@/components/settings/SecurityAndFxCards";
 import { Icon } from "@/components/ui/Icon";
 import { Button, Card, cx, ErrorState, Field, inputCls, Loading, PageHeader } from "@/components/ui/primitives";
@@ -254,6 +255,7 @@ export default function SettingsPage() {
           )}
         </Card>
 
+        <PasswordAndUsersCards />
         <SecurityAndFxCards />
       </div>
     </>

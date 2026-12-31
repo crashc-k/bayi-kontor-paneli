@@ -6,12 +6,16 @@ import { ApiError, errorResponse, json, readJson, reqString } from "@/server/htt
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Yönetici: kullanıcı (bayi/admin) listesi
+// Yönetici: kullanıcı (bayi/admin) listesi (password_hash dışarı verilmez, yalnız durum bilgisi döner)
 export async function GET(req: Request) {
   try {
-    const admin = await requireAdmin(req);
+    await requireAdmin(req);
     const r = await pool.query(
       `SELECT u.id, u.email, u.full_name, u.role, u.created_at,
+              (u.password_hash IS NOT NULL) AS has_password,
+              COALESCE(u.must_change_password, FALSE) AS must_change_password,
+              COALESCE(u.is_active, TRUE) AS is_active,
+              u.password_changed_at,
               COALESCE(w.balance, 0)::text AS balance, COALESCE(w.currency, 'TRY') AS currency
        FROM users u
        LEFT JOIN wallets w ON w.user_id = u.id
@@ -29,20 +33,21 @@ export async function POST(req: Request) {
     const admin = await requireAdmin(req);
     const body = await readJson(req);
     const email = reqString(body.email, "email", 200).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400, "INVALID_EMAIL");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400, "INVALID_EMAIL_FORMAT");
     const fullName = reqString(body.fullName, "fullName", 120);
     const password = reqString(body.password, "password", 200);
-    if (password.length < 8) throw new ApiError(400, "INVALID_PASSWORD", "Şifre en az 8 karakter olmalı");
+    if (password.length < 8) throw new ApiError(400, "PASSWORD_TOO_SHORT", "Şifre en az 8 karakter olmalı");
     const role = body.role === "ADMIN" ? "ADMIN" : "DEALER";
+    const mustChange = body.mustChangePassword === undefined ? true : Boolean(body.mustChangePassword);
 
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
       const u = await client.query(
-        `INSERT INTO users (email, full_name, role, password_hash)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id, email, full_name, role, created_at`,
-        [email, fullName, role, hashPassword(password)]
+        `INSERT INTO users (email, full_name, role, password_hash, must_change_password, is_active, password_changed_at)
+         VALUES ($1, $2, $3, $4, $5, TRUE, NOW())
+         RETURNING id, email, full_name, role, created_at, must_change_password, is_active`,
+        [email, fullName, role, hashPassword(password), mustChange]
       );
       const userId = u.rows[0].id as string;
       await client.query(
