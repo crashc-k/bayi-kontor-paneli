@@ -36,7 +36,7 @@ function DigitalInner() {
   const all = useMemo(() => pk.data?.packages ?? [], [pk.data]);
   const brands = [...new Set(all.map((p) => p.operator))];
   const filtered = all.filter((p) => brand === "all" || p.operator === brand);
-  const pkg = all.find((p) => p.id === pkgId) ?? null;
+  const pkg = filtered.find((p) => p.id === pkgId) ?? null;
   const trimmed = targetId.trim();
   const idValid = TARGET_ID_RE.test(trimmed);
   const idErr = touched && trimmed && !idValid ? t("dig.targetInvalid") : null;

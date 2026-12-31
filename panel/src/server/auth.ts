@@ -55,7 +55,7 @@ export function sessionCookieHeader(token: string, maxAgeSeconds: number): strin
 }
 
 export function clearSessionCookieHeader(): string {
-  return sessionCookieHeader("", 0);
+  return `${sessionCookieHeader("", 0)}; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 }
 
 export async function createSession(userId: string): Promise<{ token: string; maxAgeSeconds: number }> {

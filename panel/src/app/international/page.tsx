@@ -33,15 +33,16 @@ export default function InternationalPage() {
       .sort((a, b) => a.name.localeCompare(b.name, lang === "en" ? "en" : "tr"));
   }, [all, lang]);
 
-  const needle = q.trim().toLocaleLowerCase("tr-TR").replace(/^\+/, "");
+  const loc = lang === "en" ? "en-US" : "tr-TR";
+  const needle = q.trim().toLocaleLowerCase(loc).replace(/^\+/, "");
   const shown = countries.filter(
-    (c) => !needle || c.name.toLocaleLowerCase("tr-TR").includes(needle) || c.code.toLowerCase() === needle || (c.dial ?? "").startsWith(needle)
+    (c) => !needle || c.name.toLocaleLowerCase(loc).includes(needle) || c.code.toLowerCase() === needle || (c.dial ?? "").startsWith(needle)
   );
 
   const dial = country ? dialCode(country) : null;
   const operators = [...new Set(all.filter((p) => p.countryCode === country).map((p) => p.operator))];
   const pkgs = all.filter((p) => p.countryCode === country && (!op || p.operator === op));
-  const pkg = all.find((p) => p.id === pkgId) ?? null;
+  const pkg = pkgs.find((p) => p.id === pkgId) ?? null;
   const ok = !!pkg && phoneValid("intl", phone, dial);
 
   const pickCountry = (c: string) => {

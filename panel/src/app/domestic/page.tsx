@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { PackageList } from "@/components/topup/PackageList";
 import { PhoneInput, phoneNormalized, phoneValid } from "@/components/topup/PhoneInput";
@@ -25,6 +26,8 @@ export default function DomesticPage() {
 }
 
 function DomesticInner() {
+  const { user } = useAuth();
+  const isViewer = user?.role === "VIEWER";
   const { t, lang } = usePrefs();
   const sp = useSearchParams();
   const pk = useAsync(() => api.packages({ type: "domestic" }), []);
@@ -36,6 +39,7 @@ function DomesticInner() {
   const [touched, setTouched] = useState(false);
   const [open, setOpen] = useState(false);
   const [savingFav, setSavingFav] = useState(false);
+  const [favErr, setFavErr] = useState<unknown>(null);
 
   const all = useMemo(() => pk.data?.packages ?? [], [pk.data]);
   const trFavs = (favs.data?.favorites ?? []).filter((f) => /^05\d{9}$/.test(f.target_phone));
@@ -43,18 +47,21 @@ function DomesticInner() {
   // Operatör listesi: bilinen üç operatör + veride olup listede olmayanlar.
   const operators = [...new Set([...DOMESTIC_OPERATORS, ...all.map((p) => p.operator)])];
   const filtered = all.filter((p) => (op === "all" || p.operator === op) && (cat === "all" || categoryOf(p) === cat));
-  const pkg = all.find((p) => p.id === pkgId) ?? null;
+  const pkg = filtered.find((p) => p.id === pkgId) ?? null;
   const phoneOk = phoneValid("tr", phone, null);
   const ok = !!pkg && phoneOk;
 
   const saveFav = async () => {
-    if (!phoneOk || savingFav) return;
+    if (!phoneOk || savingFav || isViewer) return;
     const label = window.prompt("Favori için kısa ad (örn. Ahmet):")?.trim();
     if (!label) return;
     setSavingFav(true);
+    setFavErr(null);
     try {
       await api.addFavorite({ label, targetPhone: phoneNormalized("tr", phone), packageId: pkg?.id ?? null });
       favs.reload();
+    } catch (e) {
+      setFavErr(e);
     } finally {
       setSavingFav(false);
     }
@@ -163,12 +170,17 @@ function DomesticInner() {
                   <Icon name="check" className="size-4" />
                   {t("quick.continue")}
                 </Button>
-                {phoneOk && (
+                {phoneOk && !isViewer && (
                   <Button type="button" variant="secondary" onClick={saveFav} disabled={savingFav}>
                     Favori +
                   </Button>
                 )}
               </div>
+              {favErr !== null && (
+                <p role="alert" className="rounded-lg bg-err-soft px-3 py-2 text-xs text-err">
+                  Favori kaydedilemedi.
+                </p>
+              )}
             </form>
           </Card>
         </div>

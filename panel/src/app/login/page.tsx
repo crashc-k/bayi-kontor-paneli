@@ -11,13 +11,14 @@ import { Button, Card, errorText, Field, inputCls } from "@/components/ui/primit
 import { api, ApiFailure, IS_DEV } from "@/lib/api";
 
 export default function LoginPage() {
-  const { t } = usePrefs();
+  const { t, lang, setLang, resolvedTheme, setTheme } = usePrefs();
   const { setUser } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [needTotp, setNeedTotp] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -47,7 +48,24 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-bg px-4 py-10">
+    <main className="relative grid min-h-dvh place-items-center bg-bg px-4 py-10">
+      <div className="absolute right-4 top-4 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setLang(lang === "tr" ? "en" : "tr")}
+          className="h-8 rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold text-fg-muted hover:bg-surface-2 hover:text-fg"
+        >
+          {lang === "tr" ? "EN" : "TR"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          aria-label={t("top.theme")}
+          className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg"
+        >
+          <Icon name={resolvedTheme === "dark" ? "sun" : "moon"} className="size-4" />
+        </button>
+      </div>
       <div className="w-full max-w-sm space-y-5">
         <div className="flex flex-col items-center gap-2 text-center">
           <span aria-hidden="true" className="grid size-11 place-items-center rounded-lg bg-accent text-base font-bold text-accent-fg">
@@ -125,6 +143,20 @@ export default function LoginPage() {
             <Button type="submit" variant="primary" className="w-full" disabled={busy} aria-busy={busy}>
               {busy ? t("auth.submitting") : t("auth.submit")}
             </Button>
+            <div className="flex items-center justify-between pt-1 text-xs">
+              <button type="button" onClick={() => setShowHelp((v) => !v)} className="text-fg-muted hover:text-accent hover:underline">
+                Şifremi unuttum
+              </button>
+              <span className="inline-flex items-center gap-1 text-fg-subtle">
+                <Icon name="lock" className="size-3.5" />
+                256-bit SSL
+              </span>
+            </div>
+            {showHelp && (
+              <p className="rounded-lg border border-line bg-surface-2 p-2.5 text-xs leading-relaxed text-fg-muted">
+                Bayi şifrenizi unuttuysanız veya henüz tanımlanmadıysa yöneticinizden <strong>Ayarlar → Bayi &amp; Şifre Yönetimi</strong> ekranından yeni şifre atamasını isteyin.
+              </p>
+            )}
           </form>
         </Card>
 

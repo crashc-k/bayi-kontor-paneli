@@ -27,9 +27,10 @@ const NAV: { href: string; label: DictKey; icon: IconName }[] = [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, logout, loggingOut } = useAuth();
   const isViewer = user?.role === "VIEWER";
   const { t } = usePrefs();
+  const roleLabel = user?.role === "ADMIN" ? "Yönetici" : user?.role === "VIEWER" ? "İzleyici" : "Bayi";
   const pathname = usePathname();
   const [sidebarPref, setSidebarPref] = useStored("local", "sidebar", "open");
   const collapsed = sidebarPref === "collapsed";
@@ -103,7 +104,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {navList(collapsed)}
         </nav>
         {IS_DEV && !collapsed && !isViewer && <DemoSwitcher />}
-        <div className="border-t border-line p-2">
+        <div className="space-y-1 border-t border-line p-2">
+          {user && !collapsed && (
+            <div className="mb-1 rounded-lg bg-surface-2 px-2.5 py-2 text-xs">
+              <p className="truncate font-semibold text-fg">{user.fullName}</p>
+              <p className="truncate text-fg-muted">{roleLabel}</p>
+            </div>
+          )}
+          {user && (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              disabled={loggingOut}
+              title={collapsed ? t("auth.logout") : undefined}
+              className={cx(
+                "flex h-9 w-full items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-err hover:bg-err-soft disabled:opacity-50",
+                collapsed && "justify-center px-0"
+              )}
+            >
+              <Icon name="logout" className="size-4 shrink-0" />
+              <span className={collapsed ? "sr-only" : ""}>{loggingOut ? "…" : t("auth.logout")}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleCollapse}
@@ -131,6 +153,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {navList(false)}
             </nav>
             {IS_DEV && !isViewer && <DemoSwitcher />}
+            {user && (
+              <div className="space-y-1.5 border-t border-line p-3">
+                <div className="rounded-lg bg-surface-2 px-3 py-2 text-xs">
+                  <p className="truncate font-semibold text-fg">{user.fullName}</p>
+                  <p className="truncate text-fg-muted">{user.email} · {roleLabel}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    void logout();
+                  }}
+                  disabled={loggingOut}
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-err/30 bg-err-soft/60 text-sm font-medium text-err hover:bg-err-soft disabled:opacity-50"
+                >
+                  <Icon name="logout" className="size-4" />
+                  <span>{loggingOut ? "…" : t("auth.logout")}</span>
+                </button>
+              </div>
+            )}
           </aside>
         </div>
       )}
@@ -145,9 +187,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="no-print mb-4 flex items-start gap-2.5 rounded-lg border border-warn/40 bg-warn-soft/50 px-3.5 py-2.5 text-[13px] text-fg"
             >
               <Icon name="lock" className="mt-0.5 size-4 shrink-0 text-warn" />
-              <span>
-                <strong>İzleyici (Salt Okunur Demo) Modu:</strong> Paneli örnek bir çıktı gibi inceleyebilirsiniz. Para girişi, çıkışı, kontör yükleme, havale bildirimi ve favori düzenleme bu hesapta kapalıdır.
-              </span>
+              <span>{t("viewer.banner")}</span>
             </div>
           )}
           {children}
@@ -158,7 +198,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function TopBar({ onMenu }: { onMenu: () => void }) {
-  const { user, logout } = useAuth();
+  const { user, logout, loggingOut } = useAuth();
   const { t, lang, resolvedTheme, setTheme } = usePrefs();
   const summary = useSummary();
   const router = useRouter();
@@ -278,11 +318,13 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
           <button
             type="button"
             onClick={() => void logout()}
+            disabled={loggingOut}
             title={`${user.fullName} (${user.role}) — ${t("auth.logout")}`}
             aria-label={t("auth.logout")}
-            className="rounded-md p-2 text-fg-muted hover:bg-surface-2 hover:text-err"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-medium text-fg-muted hover:border-err/40 hover:bg-err-soft hover:text-err disabled:opacity-50"
           >
-            <Icon name="logout" className="size-5" />
+            <Icon name="logout" className="size-4" />
+            <span className="hidden sm:inline">{loggingOut ? "…" : t("auth.logout")}</span>
           </button>
         )}
       </div>

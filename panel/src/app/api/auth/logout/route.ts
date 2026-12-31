@@ -6,11 +6,13 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
-    await deleteSession(req);
+    await deleteSession(req).catch(() => undefined);
     const res = json({ ok: true });
     res.headers.set("Set-Cookie", clearSessionCookieHeader());
     return res;
   } catch (e) {
-    return errorResponse(e);
+    const res = errorResponse(e);
+    res.headers.set("Set-Cookie", clearSessionCookieHeader());
+    return res;
   }
 }

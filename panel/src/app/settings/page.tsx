@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DownloadLink } from "@/components/native/DownloadLink";
+import { useAuth } from "@/components/providers/Auth";
 import { usePrefs, type ThemePref } from "@/components/providers/Prefs";
 import { PasswordAndUsersCards } from "@/components/settings/PasswordAndUsersCards";
 import { SecurityAndFxCards } from "@/components/settings/SecurityAndFxCards";
@@ -31,15 +32,17 @@ const TAX_LABEL_KEY: Record<TaxType, "acc.tax.OZEL_MATRAH" | "acc.tax.KDV_20" | 
 };
 
 export default function SettingsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const { t, lang, setLang, theme, setTheme } = usePrefs();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
   const range = { from: dayStart(from), to: nextDayStart(to) };
-  const acc = useAsync(() => api.accounting(range), [from, to]);
-  const accDisabled = acc.error instanceof ApiFailure && acc.error.status === 403;
-  const prov = useAsync(() => api.providers(), []);
-  const provDisabled = prov.error instanceof ApiFailure && prov.error.status === 403;
+  const acc = useAsync(() => (isAdmin ? api.accounting(range) : Promise.resolve(null)), [isAdmin, from, to]);
+  const accDisabled = !isAdmin || (acc.error instanceof ApiFailure && acc.error.status === 403);
+  const prov = useAsync(() => (isAdmin ? api.providers() : Promise.resolve(null)), [isAdmin]);
+  const provDisabled = !isAdmin || (prov.error instanceof ApiFailure && prov.error.status === 403);
   const provMap = new Map((prov.data?.providers ?? []).map((x) => [x.code, x]));
 
   const seg = <T extends string>(name: string, value: T, options: { v: T; label: string }[], onChange: (v: T) => void) => (
@@ -94,7 +97,7 @@ export default function SettingsPage() {
           <p className="mb-4 text-[13px] text-fg-muted">{t("set.providersDesc")}</p>
           {provDisabled ? (
             <p className="rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
-              {t("acc.disabled")}
+              {t("set.provDisabled")}
             </p>
           ) : (
             <ul className="divide-y divide-line rounded-lg border border-line">

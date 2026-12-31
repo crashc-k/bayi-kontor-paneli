@@ -20,15 +20,17 @@ export default function StatusPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const txs = useAsync(() => api.transactions({ limit: 15 }), []);
   const reqs = useAsync(() => api.depositRequests(), []);
+  const { reload: reloadTxs } = txs;
+  const { reload: reloadReqs } = reqs;
 
   useEffect(() => {
     if (!autoRefresh) return;
     const id = setInterval(() => {
-      txs.reload();
-      reqs.reload();
+      reloadTxs();
+      reloadReqs();
     }, 15_000);
     return () => clearInterval(id);
-  }, [autoRefresh, txs, reqs]);
+  }, [autoRefresh, reloadTxs, reloadReqs]);
 
   const txList = txs.data?.transactions ?? [];
   const pendingFirst = [

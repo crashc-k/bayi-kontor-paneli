@@ -127,7 +127,11 @@ export function errorText(t: ReturnType<typeof useT>, e: unknown): string {
   const code = e instanceof ApiFailure ? e.code : "INTERNAL_ERROR";
   const key = `err.${code}` as DictKey;
   const s = t(key);
-  return s === key ? t("err.generic", { code }) : s;
+  if (s !== key) return s;
+  if (e instanceof ApiFailure && e.message && e.message !== code && !e.message.startsWith("HTTP_")) {
+    return e.message;
+  }
+  return t("err.generic", { code });
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {

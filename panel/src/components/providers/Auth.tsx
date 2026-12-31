@@ -9,6 +9,7 @@ import { api, ApiFailure, type AuthUser } from "@/lib/api";
 type AuthCtx = {
   user: AuthUser | null;
   loading: boolean;
+  loggingOut: boolean;
   setUser: (u: AuthUser | null) => void;
   logout: () => Promise<void>;
 };
@@ -20,6 +21,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checked, setChecked] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const isLogin = pathname === "/login";
   const isRegister = pathname === "/register";
@@ -54,14 +56,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [checked, user, isPublicAuth, isChangePassword, router]);
 
   const logout = async () => {
-    await api.logout().catch(() => undefined);
-    setUser(null);
-    router.replace("/login");
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await api.logout();
+    } catch {
+      /* Ağ hatasında bile istemci oturumunu temizleyip giriş ekranına dön */
+    } finally {
+      try {
+        window.sessionStorage.removeItem("bk_demoMode");
+      } catch {
+        /* ignore */
+      }
+      setUser(null);
+      setLoggingOut(false);
+      router.replace("/login");
+    }
   };
 
   if (isPublicAuth || (isChangePassword && user)) {
     return (
-      <Ctx.Provider value={{ user, loading: !checked, setUser, logout }}>
+      <Ctx.Provider value={{ user, loading: !checked, loggingOut, setUser, logout }}>
         {children}
       </Ctx.Provider>
     );
@@ -69,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   if (!checked || !user) {
     return (
-      <Ctx.Provider value={{ user, loading: true, setUser, logout }}>
+      <Ctx.Provider value={{ user, loading: true, loggingOut, setUser, logout }}>
         <div className="grid min-h-dvh place-items-center bg-bg text-sm text-fg-muted">
           <div className="flex items-center gap-2.5">
             <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-accent border-r-transparent" />
@@ -81,8 +96,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Ctx.Provider value={{ user, loading: false, setUser, logout }}>
-      <SummaryProvider>
+    <Ctx.Provider value={{ user, loading: false, loggingOut, setUser, logout }}>
+      <SummaryProvider key={user.id}>
         <AppShell>{children}</AppShell>
       </SummaryProvider>
     </Ctx.Provider>

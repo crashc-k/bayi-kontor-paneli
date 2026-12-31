@@ -179,7 +179,8 @@ function RequestsCard({
   };
   const reject = async (id: string) => {
     if (busyId) return;
-    const note = window.prompt(t("wal.rejectPrompt")) ?? "";
+    const note = window.prompt(t("wal.rejectPrompt"));
+    if (note === null) return;
     setBusyId(id);
     setError(null);
     try {
@@ -280,8 +281,8 @@ function DepositForm({
 
   const parsed = parseAmount(amount);
   const refOk = ref.trim().length >= 3 && ref.trim().length <= 64;
-  const amountErr = touched.amount && amount && !parsed ? t("wal.amountInvalid") : null;
-  const refErr = touched.ref && ref && !refOk ? t("wal.refInvalid") : null;
+  const amountErr = touched.amount && !parsed ? t("wal.amountInvalid") : null;
+  const refErr = touched.ref && !refOk ? t("wal.refInvalid") : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -313,6 +314,7 @@ function DepositForm({
     <Card title={t("wal.deposit")} id="deposit">
       <form onSubmit={submit} className="space-y-4" noValidate>
         <p className="text-[13px] text-fg-muted">{t("wal.depositDesc")}</p>
+        <fieldset disabled={isViewer} className="space-y-4 disabled:opacity-60">
         <Field id="d-amount" label={t("wal.amount")} hint={t("wal.amountHint")} error={amountErr}>
           <input
             id="d-amount"
@@ -368,6 +370,7 @@ function DepositForm({
           />
           {receiptName && <p className="mt-1 text-xs text-ok">{receiptName}</p>}
         </Field>
+        </fieldset>
 
         <div aria-live="polite">
           {ok && (

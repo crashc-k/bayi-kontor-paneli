@@ -52,10 +52,10 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="mb-5 grid grid-cols-3 gap-3">
+      <div className="mb-5 grid grid-cols-3 gap-2.5 sm:gap-3">
         <Link
           href="/domestic"
-          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition-colors hover:border-accent hover:bg-accent-soft/40"
+          className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface p-3 text-center transition-colors hover:border-accent hover:bg-accent-soft/40 sm:flex-row sm:items-center sm:gap-3 sm:p-3.5 sm:text-left"
         >
           <span className="relative shrink-0">
             <CategoryBadge category="tl" size="lg" />
@@ -64,17 +64,17 @@ export default function DashboardPage() {
             </span>
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{t("nav.domestic")}</span>
+            <span className="block text-xs font-semibold leading-tight sm:truncate sm:text-sm">{t("nav.domestic")}</span>
             <span className="hidden text-xs text-fg-muted sm:block">TL · GB · Dk · SMS</span>
           </span>
         </Link>
         <Link
           href="/international"
-          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition-colors hover:border-accent hover:bg-accent-soft/40"
+          className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface p-3 text-center transition-colors hover:border-accent hover:bg-accent-soft/40 sm:flex-row sm:items-center sm:gap-3 sm:p-3.5 sm:text-left"
         >
           <CategoryBadge category="data" size="lg" />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{t("nav.international")}</span>
+            <span className="block text-xs font-semibold leading-tight sm:truncate sm:text-sm">{t("nav.international")}</span>
             <span className="hidden items-center gap-1 pt-0.5 sm:flex">
               <Flag code="PK" />
               <Flag code="AF" />
@@ -85,11 +85,11 @@ export default function DashboardPage() {
         </Link>
         <Link
           href="/digital"
-          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition-colors hover:border-accent hover:bg-accent-soft/40"
+          className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface p-3 text-center transition-colors hover:border-accent hover:bg-accent-soft/40 sm:flex-row sm:items-center sm:gap-3 sm:p-3.5 sm:text-left"
         >
           <CategoryBadge category="epin" size="lg" />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{t("nav.digital")}</span>
+            <span className="block text-xs font-semibold leading-tight sm:truncate sm:text-sm">{t("nav.digital")}</span>
             <span className="hidden text-xs text-fg-muted sm:block">PUBG · TikTok · Imo</span>
           </span>
         </Link>

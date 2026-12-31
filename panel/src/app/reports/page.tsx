@@ -24,6 +24,7 @@ export default function ReportsPage() {
   const { lang } = usePrefs();
   const summary = useSummary();
   const isAdmin = user?.role === "ADMIN";
+  const isViewer = user?.role === "VIEWER";
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [thresholdRaw, setThresholdRaw] = useStored("local", "lowBalanceThreshold", "500");
@@ -33,7 +34,7 @@ export default function ReportsPage() {
 
   const threshold = Math.max(0, Number(thresholdRaw) || 0);
   const currentBal = summary.data ? Number(summary.data.balance) : null;
-  const isLow = currentBal !== null && threshold > 0 && currentBal < threshold;
+  const isLow = !isViewer && currentBal !== null && threshold > 0 && currentBal < threshold;
 
   return (
     <>
@@ -64,17 +65,19 @@ export default function ReportsPage() {
             </Field>
           </div>
         </div>
-        <div className="w-48">
-          <Field id="rep-thresh" label="Düşük bakiye eşiği (₺)">
-            <input
-              id="rep-thresh"
-              inputMode="decimal"
-              value={thresholdRaw}
-              onChange={(e) => setThresholdRaw(e.target.value.replace(/[^\d.]/g, ""))}
-              className={`${inputCls} num`}
-            />
-          </Field>
-        </div>
+        {!isViewer && (
+          <div className="w-48">
+            <Field id="rep-thresh" label="Düşük bakiye eşiği (₺)">
+              <input
+                id="rep-thresh"
+                inputMode="decimal"
+                value={thresholdRaw}
+                onChange={(e) => setThresholdRaw(e.target.value.replace(/[^\d.]/g, ""))}
+                className={`${inputCls} num`}
+              />
+            </Field>
+          </div>
+        )}
       </Card>
 
       {rep.loading && !rep.data ? (
