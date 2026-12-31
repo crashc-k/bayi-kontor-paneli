@@ -42,3 +42,4 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [x] Oturum açık referans site (`https://newsystem.asyatelecom.net`) salt okunur tarandı; **135 görsel** yerel `referans-gorseller/` klasörüne kaydedildi (`ekranlar/`: 22 ekran görüntüsü, `ui-ve-ulkeler/`: 20 UI/bayrak/banner, `operator-ve-uygulamalar/`: 93 operatör/eSIM/oyun/sosyal ikon; 0 hata). Tam liste: `referans-gorseller/ENVANTER.md`.
 - [x] Telif ve hesap verisi gizliliği için `referans-gorseller/` `.gitignore` içine eklendi (GitHub'a itilmez, yalnız yerel ajan referansı olarak durur).
 - [ ] `https://web.bestkontor.com/panel` tarayıcıda oturum açılmadığı için yalnız giriş ekranı incelendi; oturum açılırsa aynı klasöre eklenebilir.
+- [ ] cp-23..cp-30 denetimi (2026-12-31): DUZELT, ayrıntı yerel KALAN-BAKIYELER.md.
