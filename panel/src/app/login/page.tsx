@@ -5,10 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
+import { Flag } from "@/components/ui/Flag";
 import { Icon } from "@/components/ui/Icon";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { Button, Card, errorText, Field, inputCls } from "@/components/ui/primitives";
 import { api, ApiFailure, IS_DEV } from "@/lib/api";
+
+const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || "";
+const SUPPORT_WHATSAPP = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP?.replace(/\D/g, "") || "";
 
 export default function LoginPage() {
   const { t, lang, setLang, resolvedTheme, setTheme } = usePrefs();
@@ -66,14 +71,15 @@ export default function LoginPage() {
           <Icon name={resolvedTheme === "dark" ? "sun" : "moon"} className="size-4" />
         </button>
       </div>
-      <div className="w-full max-w-sm space-y-5">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <span aria-hidden="true" className="grid size-11 place-items-center rounded-lg bg-accent text-base font-bold text-accent-fg">
-            BK
-          </span>
-          <h1 className="text-xl font-semibold tracking-tight">{t("app.name")}</h1>
-          <p className="text-sm text-fg-muted">{t("auth.subtitle")}</p>
-        </div>
+      <div className="grid w-full max-w-4xl items-center gap-8 lg:grid-cols-[minmax(0,384px)_minmax(0,1fr)]">
+        <div className="mx-auto w-full max-w-sm space-y-5 lg:mx-0">
+          <div className="flex flex-col items-center gap-2 text-center lg:items-start lg:text-left">
+            <span aria-hidden="true" className="grid size-11 place-items-center rounded-lg bg-accent text-base font-bold text-accent-fg">
+              BK
+            </span>
+            <h1 className="text-xl font-semibold tracking-tight">{t("app.name")}</h1>
+            <p className="text-sm text-fg-muted">{t("auth.subtitle")}</p>
+          </div>
 
         <Card>
           <form onSubmit={submit} className="space-y-4" noValidate>
@@ -167,13 +173,116 @@ export default function LoginPage() {
           </Link>
         </p>
 
-        {IS_DEV && (
-          <div className="rounded-lg border border-dashed border-line-strong bg-surface p-3 text-xs text-fg-muted">
-            <p className="mb-1 font-semibold text-fg">{t("auth.devTitle")}</p>
-            <p className="font-mono">Bayi: test-bayi@panel.local / bayi1234</p>
-            <p className="font-mono">Admin: admin@panel.local / admin1234</p>
+          {IS_DEV && (
+            <div className="rounded-lg border border-dashed border-line-strong bg-surface p-3 text-xs text-fg-muted">
+              <p className="mb-1 font-semibold text-fg">{t("auth.devTitle")}</p>
+              <p className="font-mono">Bayi: test-bayi@panel.local / bayi1234</p>
+              <p className="font-mono">Admin: admin@panel.local / admin1234</p>
+            </div>
+          )}
+
+          {(SUPPORT_PHONE || SUPPORT_WHATSAPP) && (
+            <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-xs lg:justify-start">
+              <span className="font-medium text-fg-muted">
+                {lang === "en" ? "Support:" : "Destek:"}
+              </span>
+              {SUPPORT_PHONE && (
+                <a
+                  href={`tel:${SUPPORT_PHONE.replace(/[^\d+]/g, "")}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 font-medium hover:bg-surface-2"
+                >
+                  <Icon name="phone" className="size-3.5 text-accent" />
+                  <span>{SUPPORT_PHONE}</span>
+                </a>
+              )}
+              {SUPPORT_WHATSAPP && (
+                <a
+                  href={`https://wa.me/${SUPPORT_WHATSAPP}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-md bg-ok-soft px-2.5 py-1 font-medium text-ok hover:opacity-90"
+                >
+                  <span>WhatsApp</span>
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Masaüstü 2 sütunlu tanıtım paneli (mobilde gizli) */}
+        <aside className="hidden space-y-5 rounded-2xl border border-line bg-surface p-7 lg:block">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+              <Icon name="check" className="size-3.5" />
+              {lang === "en" ? "Dealer Management Platform" : "Bayi Yönetim Paneli"}
+            </span>
+            <h2 className="text-2xl font-bold tracking-tight">
+              {lang === "en"
+                ? "Domestic, international & digital top-ups in one place"
+                : "Yurtiçi, uluslararası ve dijital yüklemeler tek ekranda"}
+            </h2>
+            <p className="text-sm leading-relaxed text-fg-muted">
+              {lang === "en"
+                ? "Track your balance, transactions, operator packages, and reports from a single secure workspace."
+                : "Bakiyenizi, canlı işlem aşamalarını, operatör paketlerini ve raporlarınızı tek güvenli panelden takip edin."}
+            </p>
           </div>
-        )}
+
+          <ul className="space-y-3">
+            <li className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 p-3">
+              <CategoryBadge category="tl" size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{lang === "en" ? "Domestic Top-Up" : "Yurtiçi TL & Paket"}</p>
+                <p className="text-xs text-fg-muted">Turkcell · Vodafone · Türk Telekom</p>
+              </div>
+              <div className="flex items-center gap-1">
+                <BrandMark name="Turkcell" size="xs" />
+                <BrandMark name="Vodafone" size="xs" />
+                <BrandMark name="Türk Telekom" size="xs" />
+              </div>
+            </li>
+            <li className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 p-3">
+              <CategoryBadge category="data" size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{lang === "en" ? "International Packages" : "Uluslararası Yükleme"}</p>
+                <p className="text-xs text-fg-muted">{lang === "en" ? "Multi-country mobile credit & data" : "Çoklu ülke hat ve internet paketleri"}</p>
+              </div>
+              <div className="flex items-center gap-1">
+                <Flag code="PK" />
+                <Flag code="AF" />
+                <Flag code="AZ" />
+                <Flag code="DE" />
+              </div>
+            </li>
+            <li className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 p-3">
+              <CategoryBadge category="epin" size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{lang === "en" ? "Digital / E-Pin" : "Dijital / E-Pin"}</p>
+                <p className="text-xs text-fg-muted">PUBG UC · TikTok Coin · Imo</p>
+              </div>
+              <div className="flex items-center gap-1">
+                <BrandMark name="PUBG" size="xs" />
+                <BrandMark name="TikTok" size="xs" />
+                <BrandMark name="Imo" size="xs" />
+              </div>
+            </li>
+          </ul>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 text-xs text-fg-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="lock" className="size-3.5 text-ok" />
+              256-bit SSL
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="check" className="size-3.5 text-ok" />
+              {lang === "en" ? "2FA (QR) Ready" : "2FA (QR) Destekli"}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="activity" className="size-3.5 text-accent" />
+              {lang === "en" ? "Live Status Tracking" : "Canlı İşlem Takibi"}
+            </span>
+          </div>
+        </aside>
       </div>
     </main>
   );

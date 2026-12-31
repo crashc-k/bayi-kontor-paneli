@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import QRCode from "qrcode";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
@@ -25,6 +26,7 @@ function TotpCard() {
   const { t } = usePrefs();
   const status = useAsync(() => api.totpStatus(), []);
   const [setupSecret, setSetupSecret] = useState<string | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -38,6 +40,12 @@ function TotpCard() {
     try {
       const r = await api.totpAction({ action: "setup" });
       setSetupSecret(r.secret ?? null);
+      if (r.otpauthUrl) {
+        const url = await QRCode.toDataURL(r.otpauthUrl, { width: 184, margin: 1 });
+        setQrDataUrl(url);
+      } else {
+        setQrDataUrl(null);
+      }
     } catch (e) {
       setErr(e);
     } finally {
@@ -52,6 +60,7 @@ function TotpCard() {
     try {
       await api.totpAction({ action, code });
       setSetupSecret(null);
+      setQrDataUrl(null);
       setCode("");
       setMsg(action === "enable" ? "2FA etkinleştirildi." : "2FA kapatıldı.");
       status.reload();
@@ -83,8 +92,25 @@ function TotpCard() {
       )}
       {setupSecret && (
         <div className="space-y-3 rounded-lg border border-line bg-surface-2 p-3 text-sm">
-          <p className="text-xs text-fg-muted">Authenticator uygulamasına bu gizli anahtarı ekleyin:</p>
-          <p className="select-all break-all font-mono text-xs font-semibold">{setupSecret}</p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {qrDataUrl && (
+              <div className="shrink-0 self-center rounded-lg border border-line bg-white p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qrDataUrl} alt="2FA QR kodu" width={160} height={160} className="size-40" />
+              </div>
+            )}
+            <div className="min-w-0 space-y-2">
+              <p className="text-xs font-medium text-fg">
+                Google Authenticator veya Authy ile QR kodu okutun.
+              </p>
+              <p className="text-xs text-fg-muted">
+                Okutamıyorsanız gizli anahtarı elle ekleyin:
+              </p>
+              <p className="select-all break-all rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-xs font-semibold">
+                {setupSecret}
+              </p>
+            </div>
+          </div>
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-40">
               <Field id="totp-en" label="6 haneli kod">
