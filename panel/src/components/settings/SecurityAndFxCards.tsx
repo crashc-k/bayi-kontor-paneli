@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
-import { Button, Card, cx, errorText, Field, inputCls, Loading } from "@/components/ui/primitives";
+import { Button, Card, cx, errorText, ErrorState, Field, inputCls, Loading } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { useAsync } from "@/lib/useAsync";
@@ -174,7 +174,12 @@ function FxRatesCard() {
     setMsg(null);
     setWarn(null);
     try {
-      const r = await api.saveFxRate({ currency: cur, tryRate: Number(rate), markupPct: Number(markup), reprice });
+      const r = await api.saveFxRate({
+        currency: cur,
+        tryRate: Number(rate.replace(",", ".")),
+        markupPct: Number(markup.replace(",", ".")),
+        reprice,
+      });
       if (r.notice) setWarn(r.notice);
       else setMsg(reprice ? `${r.currency} kuru kaydedildi (${r.updatedPackages} paket yeniden fiyatlandı).` : `${r.currency} kuru kaydedildi.`);
       fx.reload();
@@ -192,6 +197,8 @@ function FxRatesCard() {
       </p>
       {fx.loading && !fx.data ? (
         <Loading rows={3} />
+      ) : fx.error ? (
+        <ErrorState error={fx.error} onRetry={fx.reload} />
       ) : (
         <div className="space-y-4">
           <div className="overflow-x-auto rounded-lg border border-line">
@@ -249,6 +256,8 @@ function AuditLogCard() {
       </p>
       {audit.loading && !audit.data ? (
         <Loading rows={4} />
+      ) : audit.error ? (
+        <ErrorState error={audit.error} onRetry={audit.reload} />
       ) : logs.length === 0 ? (
         <p className="text-xs text-fg-subtle">Henüz kaydedilmiş yönetici işlemi yok.</p>
       ) : (

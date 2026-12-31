@@ -1,9 +1,16 @@
 "use client";
 
 import { usePrefs } from "@/components/providers/Prefs";
+import { Icon } from "@/components/ui/Icon";
 import { StatusBadge } from "@/components/ui/primitives";
 import type { Tx } from "@/lib/api";
 import { dateTime, formatPhone, money } from "@/lib/format";
+
+function rowTint(status: Tx["status"]): string {
+  if (status === "SUCCESS") return "bg-ok-soft/20";
+  if (status === "FAILED") return "bg-err-soft/20";
+  return "bg-warn-soft/20";
+}
 
 // İşlem listesi: sm ve üstünde tablo, telefonda kart listesi. onOpen verilirse satır ayrıntı açar
 // (klavye: satırdaki numara düğmesi).
@@ -32,6 +39,7 @@ export function TxTable({
               <th scope="col" className={`${cell} font-medium`}>{t("tx.col.package")}</th>
               <th scope="col" className={`${cell} font-medium`}>{t("tx.col.status")}</th>
               <th scope="col" className={`${cell} text-right font-medium`}>{t("tx.col.amount")}</th>
+              {onOpen && <th scope="col" className={`${cell} text-right font-medium`}><span className="sr-only">Makbuz</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -39,7 +47,7 @@ export function TxTable({
               <tr
                 key={r.id}
                 onClick={onOpen ? () => onOpen(r) : undefined}
-                className={`border-b border-line last:border-0 ${onOpen ? "cursor-pointer hover:bg-surface-2" : ""}`}
+                className={`border-b border-line last:border-0 ${rowTint(r.status)} ${onOpen ? "cursor-pointer hover:bg-surface-2" : ""}`}
               >
                 <td className={`num whitespace-nowrap ${cell} text-fg-muted`}>{dateTime(r.created_at, lang)}</td>
                 <td className={`num whitespace-nowrap ${cell} font-medium`}>
@@ -62,6 +70,22 @@ export function TxTable({
                 <td className={`${compact ? "max-w-[160px]" : "max-w-[260px]"} truncate ${cell}`}>{r.package_title ?? "—"}</td>
                 <td className={cell}><StatusBadge status={r.status} /></td>
                 <td className={`num whitespace-nowrap ${cell} text-right font-medium`}>{money(r.amount, lang)}</td>
+                {onOpen && (
+                  <td className={`${cell} text-right`}>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpen(r);
+                      }}
+                      title={lang === "en" ? "Receipt / Details" : "Makbuz / Ayrıntı"}
+                      aria-label={lang === "en" ? "Receipt / Details" : "Makbuz / Ayrıntı"}
+                      className="inline-flex size-7 items-center justify-center rounded-md border border-line bg-surface text-fg-muted hover:border-accent hover:text-accent"
+                    >
+                      <Icon name="print" className="size-3.5" />
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

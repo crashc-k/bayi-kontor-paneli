@@ -194,7 +194,7 @@ function RequestsCard({
   };
   const list = reqs.data?.requests ?? [];
   return (
-    <Card title={t("wal.requests")} id="deposit-requests" bodyClass="p-0">
+    <Card title={canApprove ? (lang === "en" ? "All transfer requests" : "Tüm havale talepleri") : t("wal.requests")} id="deposit-requests" bodyClass="p-0">
       {reqs.loading && !reqs.data ? (
         <div className="p-4"><Loading rows={3} /></div>
       ) : reqs.error ? (

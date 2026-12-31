@@ -105,9 +105,23 @@ export default function DashboardPage() {
             id="recent"
             bodyClass=""
             action={
-              <Link href="/transactions" className="text-[13px] font-medium text-accent hover:underline">
-                {t("recent.viewAll")}
-              </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    s.reload();
+                    recent.reload();
+                  }}
+                  title={lang === "en" ? "Refresh" : "Yenile"}
+                  aria-label={lang === "en" ? "Refresh" : "Yenile"}
+                  className="inline-flex size-7 items-center justify-center rounded-md border border-line bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg"
+                >
+                  <Icon name="refresh" className="size-3.5" />
+                </button>
+                <Link href="/transactions" className="text-[13px] font-medium text-accent hover:underline">
+                  {t("recent.viewAll")}
+                </Link>
+              </div>
             }
           >
             {recent.loading && !recent.data ? (

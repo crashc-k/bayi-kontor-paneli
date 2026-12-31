@@ -11,7 +11,7 @@ import { Button, Card, errorText, Field } from "@/components/ui/primitives";
 import { api, ApiFailure } from "@/lib/api";
 
 export default function ChangePasswordPage() {
-  const { user, setUser, logout } = useAuth();
+  const { user, setUser, logout, loggingOut } = useAuth();
   const { t } = usePrefs();
   const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
@@ -60,6 +60,7 @@ export default function ChangePasswordPage() {
             <Icon name="lock" className="size-5" />
           </span>
           <h1 className="text-xl font-semibold">Şifre Değiştir</h1>
+          {user && <p className="mt-1 font-mono text-xs text-fg-muted">{user.email}</p>}
           <p className="mt-1 text-sm text-fg-muted">
             {forced
               ? "İlk girişinizde güvenlik için yeni bir şifre belirlemeniz gerekiyor."
@@ -68,7 +69,7 @@ export default function ChangePasswordPage() {
         </div>
 
         <Card>
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-4" noValidate>
             <Field id="cp-current" label="Mevcut şifre">
               <PasswordInput id="cp-current" value={currentPassword} onChange={setCurrentPassword} required />
             </Field>
@@ -80,10 +81,17 @@ export default function ChangePasswordPage() {
             </Field>
 
             {ok && (
-              <p className="flex items-center gap-2 rounded-lg bg-ok-soft p-3 text-[13px] text-ok">
-                <Icon name="check" className="size-4" />
-                Şifreniz güncellendi. Diğer açık oturumlar kapatıldı.
-              </p>
+              <div className="space-y-2 rounded-lg bg-ok-soft p-3 text-[13px] text-ok">
+                <p className="flex items-center gap-2 font-medium">
+                  <Icon name="check" className="size-4" />
+                  Şifreniz güncellendi. Diğer açık oturumlar kapatıldı.
+                </p>
+                {!forced && (
+                  <Link href="/" className="inline-block pl-6 text-xs font-semibold text-accent hover:underline">
+                    Ana sayfaya dön →
+                  </Link>
+                )}
+              </div>
             )}
             {error !== null && (
               <p role="alert" className="flex items-start gap-2 rounded-lg bg-err-soft p-3 text-[13px] text-err">
@@ -104,8 +112,14 @@ export default function ChangePasswordPage() {
               ← Ayarlara dön
             </Link>
           )}
-          <button type="button" onClick={() => void logout()} className="hover:text-err hover:underline">
-            Çıkış yap
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={() => void logout()}
+            className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 font-medium text-err hover:bg-err-soft disabled:opacity-50"
+          >
+            <Icon name="logout" className="size-3.5" />
+            {loggingOut ? "…" : "Çıkış yap"}
           </button>
         </div>
       </div>

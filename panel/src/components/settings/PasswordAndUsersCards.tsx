@@ -6,7 +6,7 @@ import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { Button, Card, cx, errorText, Field, inputCls, Loading } from "@/components/ui/primitives";
+import { Button, Card, cx, errorText, ErrorState, Field, inputCls, Loading } from "@/components/ui/primitives";
 import { api, type AdminUserItem } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useAsync } from "@/lib/useAsync";
@@ -123,6 +123,8 @@ function AdminUsersCard() {
 
       {list.loading && !list.data ? (
         <Loading rows={3} />
+      ) : list.error ? (
+        <ErrorState error={list.error} onRetry={list.reload} />
       ) : (
         <div className="space-y-4">
           <div className="overflow-x-auto rounded-lg border border-line">
@@ -211,9 +213,19 @@ function AdminUsersCard() {
                 <input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} />
                 İlk girişte bayiyi kendi şifresini değiştirmeye yönlendir
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button type="submit" variant="primary" size="sm" disabled={busy || newPwd.length < 8}>Şifreyi Kaydet</Button>
                 <Button type="button" variant="secondary" size="sm" onClick={() => setNewPwd(randomTempPassword())}>Rastgele Üret</Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(newPwd).then(() => setMsg("Şifre panoya kopyalandı.")).catch(() => undefined);
+                  }}
+                >
+                  Kopyala
+                </Button>
               </div>
             </form>
           )}

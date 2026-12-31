@@ -31,6 +31,7 @@ const PATHS: Record<string, string> = {
   activity: "M3 12h4l3-7 4 14 3-7h4",
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   eyeOff: "M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.2 6.2A17 17 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 4.2-.9",
+  refresh: "M21 12a9 9 0 1 1-2.6-6.4L21 8m0-5v5h-5",
 };
 
 export type IconName = keyof typeof PATHS;

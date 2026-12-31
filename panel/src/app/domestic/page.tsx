@@ -67,6 +67,16 @@ function DomesticInner() {
     }
   };
 
+  const removeFav = async (id: string) => {
+    if (isViewer) return;
+    try {
+      await api.deleteFavorite(id);
+      favs.reload();
+    } catch (e) {
+      setFavErr(e);
+    }
+  };
+
   return (
     <>
       <PageHeader title={t("dom.title")} subtitle={t("dom.subtitle")} />
@@ -138,19 +148,34 @@ function DomesticInner() {
                   <p className="mb-1.5 text-xs font-medium text-fg-muted">Favori numaralar</p>
                   <div className="flex flex-wrap gap-1.5">
                     {trFavs.map((f) => (
-                      <button
+                      <span
                         key={f.id}
-                        type="button"
-                        onClick={() => {
-                          setPhone(f.target_phone);
-                          if (f.package_id) setPkgId(f.package_id);
-                          const det = detectTrOperator(f.target_phone);
-                          if (det) setOp(det);
-                        }}
-                        className="rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs hover:border-accent"
+                        className="inline-flex items-center overflow-hidden rounded-full border border-line bg-surface-2 text-xs hover:border-accent"
                       >
-                        {f.label}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPhone(f.target_phone);
+                            if (f.package_id) setPkgId(f.package_id);
+                            const det = detectTrOperator(f.target_phone);
+                            if (det) setOp(det);
+                          }}
+                          className="px-2.5 py-1 hover:text-accent"
+                        >
+                          {f.label}
+                        </button>
+                        {!isViewer && (
+                          <button
+                            type="button"
+                            onClick={() => void removeFav(f.id)}
+                            title="Favoriyi sil"
+                            aria-label={`${f.label} favorisini sil`}
+                            className="border-l border-line px-1.5 py-1 text-fg-subtle hover:bg-err-soft hover:text-err"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
                     ))}
                   </div>
                 </div>
