@@ -27,6 +27,8 @@ const NAV: { href: string; label: DictKey; icon: IconName }[] = [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const isViewer = user?.role === "VIEWER";
   const { t } = usePrefs();
   const pathname = usePathname();
   const [sidebarPref, setSidebarPref] = useStored("local", "sidebar", "open");
@@ -100,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav aria-label={t("nav.main")} className="flex-1 overflow-y-auto p-2">
           {navList(collapsed)}
         </nav>
-        {IS_DEV && !collapsed && <DemoSwitcher />}
+        {IS_DEV && !collapsed && !isViewer && <DemoSwitcher />}
         <div className="border-t border-line p-2">
           <button
             type="button"
@@ -128,7 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <nav aria-label={t("nav.main")} className="flex-1 overflow-y-auto p-2">
               {navList(false)}
             </nav>
-            {IS_DEV && <DemoSwitcher />}
+            {IS_DEV && !isViewer && <DemoSwitcher />}
           </aside>
         </div>
       )}
@@ -137,6 +139,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <TopBar onMenu={() => setMobileOpen(true)} />
         <OfflineBanner />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
+          {isViewer && (
+            <div
+              role="note"
+              className="no-print mb-4 flex items-start gap-2.5 rounded-lg border border-warn/40 bg-warn-soft/50 px-3.5 py-2.5 text-[13px] text-fg"
+            >
+              <Icon name="lock" className="mt-0.5 size-4 shrink-0 text-warn" />
+              <span>
+                <strong>İzleyici (Salt Okunur Demo) Modu:</strong> Paneli örnek bir çıktı gibi inceleyebilirsiniz. Para girişi, çıkışı, kontör yükleme, havale bildirimi ve favori düzenleme bu hesapta kapalıdır.
+              </span>
+            </div>
+          )}
           {children}
         </main>
       </div>

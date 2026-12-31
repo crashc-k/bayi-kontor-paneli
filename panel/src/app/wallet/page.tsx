@@ -265,6 +265,8 @@ function DepositForm({
   setSent: (r: DepositResult | null) => void;
   onDone: () => void;
 }) {
+  const { user } = useAuth();
+  const isViewer = user?.role === "VIEWER";
   const { t, lang } = usePrefs();
   const [amount, setAmount] = useState("");
   const [ref, setRef] = useState("");
@@ -382,10 +384,12 @@ function DepositForm({
           )}
         </div>
 
-        <Button type="submit" variant="primary" className="w-full" disabled={busy} aria-busy={busy}>
-          {busy ? t("wal.submitting") : t("wal.submit")}
+        <Button type="submit" variant="primary" className="w-full" disabled={busy || isViewer} aria-busy={busy}>
+          {isViewer ? "İzleyici modunda kapalı" : busy ? t("wal.submitting") : t("wal.submit")}
         </Button>
-        <p className="text-xs text-fg-subtle">{t("wal.protoNote")}</p>
+        <p className="text-xs text-fg-subtle">
+          {isViewer ? "Salt okunur izleyici hesabında havale bildirimi gönderilemez." : t("wal.protoNote")}
+        </p>
       </form>
     </Card>
   );

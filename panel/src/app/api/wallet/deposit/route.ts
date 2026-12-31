@@ -1,5 +1,5 @@
 import { createDepositRequest, listDepositRequests } from "@shared/features";
-import { requireUser } from "@/server/auth";
+import { requireUser, requireWriter } from "@/server/auth";
 import { shapeRequest } from "@/server/deposits";
 import { ApiError, errorResponse, json, readJson, reqKey, reqString } from "@/server/http";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // kredi yalnız yönetici onayında (POST /api/admin/deposits/{id}/approve) verilir.
 export async function POST(req: Request) {
   try {
-    const userId = (await requireUser(req)).id;
+    const userId = (await requireWriter(req)).id;
     const body = await readJson(req, 600_000);
     const amount = body.amount;
     if (typeof amount !== "string" && typeof amount !== "number") throw new ApiError(400, "INVALID_AMOUNT");

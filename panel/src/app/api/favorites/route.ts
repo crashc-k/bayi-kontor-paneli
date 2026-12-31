@@ -1,5 +1,5 @@
 import { pool } from "@/server/bootstrap";
-import { requireUser } from "@/server/auth";
+import { requireUser, requireWriter } from "@/server/auth";
 import { ApiError, errorResponse, json, readJson, reqString, reqUuid } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser(req);
+    const user = await requireWriter(req);
     const body = await readJson(req);
     const label = reqString(body.label, "label", 60);
     const targetPhone = reqString(body.targetPhone, "targetPhone", 40);
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const user = await requireUser(req);
+    const user = await requireWriter(req);
     const id = new URL(req.url).searchParams.get("id");
     if (!id) throw new ApiError(400, "INVALID_ID");
     await pool.query(`DELETE FROM favorite_targets WHERE id = $1 AND user_id = $2`, [reqUuid(id, "id"), user.id]);

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -33,6 +34,8 @@ export function TopupDialog({
   onClose: () => void;
   onFinished?: () => void;
 }) {
+  const { user } = useAuth();
+  const isViewer = user?.role === "VIEWER";
   const { t, lang } = usePrefs();
   const summary = useSummary();
   const [phase, setPhase] = useState<Phase>("confirm");
@@ -144,7 +147,14 @@ export function TopupDialog({
             )}
           </dl>
 
-          {insufficient && phase === "confirm" && (
+          {isViewer && phase === "confirm" && (
+            <p role="note" className="flex items-start gap-2 rounded-lg bg-warn-soft/60 p-3 text-[13px] text-fg">
+              <Icon name="lock" className="mt-0.5 size-4 shrink-0 text-warn" />
+              İzleyici (demo) modunda kontör yükleme ve bakiye işlemi kapalıdır.
+            </p>
+          )}
+
+          {insufficient && !isViewer && phase === "confirm" && (
             <p role="alert" className="flex items-start gap-2 rounded-lg bg-err-soft p-3 text-[13px] text-err">
               <Icon name="alert" className="mt-0.5" />
               {t("confirm.insufficient")}
@@ -164,8 +174,10 @@ export function TopupDialog({
               {t("common.cancel")}
             </Button>
             {phase === "error" && !retryable ? null : (
-              <Button variant="primary" onClick={submit} disabled={phase === "submitting" || insufficient} aria-busy={phase === "submitting"}>
-                {phase === "submitting" ? (
+              <Button variant="primary" onClick={submit} disabled={phase === "submitting" || insufficient || isViewer} aria-busy={phase === "submitting"}>
+                {isViewer ? (
+                  "İzleyici modunda kapalı"
+                ) : phase === "submitting" ? (
                   <>
                     <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
                     {t("confirm.submitting")}
@@ -209,6 +221,8 @@ const RESULT_STYLE: Record<TxStatus, { icon: IconName; cls: string }> = {
 };
 
 function ResultView({ result, phone, isDigital, onNew }: { result: TopupResult; phone: string; isDigital: boolean; onNew: () => void }) {
+  const { user } = useAuth();
+  const isViewer = user?.role === "VIEWER";
   const { t, lang } = usePrefs();
   const [copied, setCopied] = useState(false);
   const tx = result.transaction;

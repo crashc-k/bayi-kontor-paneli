@@ -111,6 +111,18 @@ export async function requireUser(req: Request): Promise<AuthUser> {
   return user;
 }
 
+export async function requireWriter(req: Request): Promise<AuthUser> {
+  const user = await requireUser(req);
+  if (user.role === "VIEWER") {
+    throw new ApiError(
+      403,
+      "READ_ONLY_ACCOUNT",
+      "İzleyici (demo) hesabı salt okunurdur; para girişi, çıkışı ve işlem değişikliği yapılamaz"
+    );
+  }
+  return user;
+}
+
 export async function requireAdmin(req: Request): Promise<AuthUser> {
   const user = await requireUser(req);
   if (user.role !== "ADMIN") throw new ApiError(403, "FORBIDDEN", "Yönetici yetkisi gerekli");

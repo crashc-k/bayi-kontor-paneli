@@ -235,6 +235,12 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
+  register: (body: { fullName: string; email: string; password: string; confirmPassword: string }) =>
+    request<{ user: AuthUser }>("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   totpStatus: () => request<{ enabled: boolean }>("/api/auth/2fa"),
   totpAction: (body: { action: "setup" | "enable" | "disable"; code?: string }) =>
     request<{ enabled?: boolean; secret?: string; otpauthUrl?: string }>("/api/auth/2fa", {

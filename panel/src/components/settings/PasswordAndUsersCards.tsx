@@ -158,7 +158,15 @@ function AdminUsersCard() {
                         <p className="font-medium">{u.full_name}</p>
                         <p className="font-mono text-xs text-fg-muted">{u.email}</p>
                       </td>
-                      <td className="px-3 py-2 font-mono text-xs">{u.role}</td>
+                      <td className="px-3 py-2 font-mono text-xs">
+                        {u.role === "VIEWER" ? (
+                          <span className="rounded-full bg-surface-2 px-2 py-0.5 font-sans text-xs font-medium text-fg-muted">
+                            İzleyici
+                          </span>
+                        ) : (
+                          u.role
+                        )}
+                      </td>
                       <td className="px-3 py-2">
                         <span className={cx("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", statusCls)}>
                           {statusLabel}

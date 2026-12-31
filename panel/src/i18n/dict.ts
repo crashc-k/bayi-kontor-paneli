@@ -165,6 +165,9 @@ export const tr = {
   "err.INVALID_TOTP_CODE": "6 haneli doğrulama kodu geçersiz.",
   "err.UNAUTHORIZED": "Oturum açmanız gerekiyor.",
   "err.FORBIDDEN": "Bu işlem için yönetici yetkisi gerekiyor.",
+  "err.READ_ONLY_ACCOUNT": "İzleyici (demo) hesabı salt okunurdur; para girişi, çıkışı ve işlem değişikliği yapılamaz.",
+  "err.EMAIL_ALREADY_EXISTS": "Bu e-posta adresiyle zaten kayıtlı bir hesap var.",
+  "err.INVALID_PASSWORD": "Geçersiz şifre.",
   "err.TOO_MANY_ATTEMPTS": "Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.",
   "err.PROVIDER_NOT_CONFIGURED": "Bu paket için canlı sağlayıcı bağlantısı henüz yapılandırılmamış.",
   "err.PACKAGE_NOT_FOUND": "Paket bulunamadı ya da satıştan kaldırıldı.",
@@ -348,6 +351,16 @@ export const tr = {
   "auth.submitting": "Giriş yapılıyor…",
   "auth.logout": "Çıkış yap",
   "auth.devTitle": "Yerel geliştirme hesapları (yalnız dev modunda)",
+  "auth.noAccount": "Hesabınız yok mu?",
+  "auth.registerLink": "İzleyici (Demo) hesabı oluştur",
+  "auth.hasAccount": "Zaten hesabınız var mı?",
+  "auth.loginLink": "Giriş yap",
+  "auth.registerTitle": "İzleyici (Demo) Kayıt",
+  "auth.registerSubtitle": "Paneli örnek bir çıktı gibi salt okunur incelemek için hesap açın",
+  "auth.fullName": "Ad Soyad",
+  "auth.confirmPassword": "Şifre tekrar",
+  "auth.registerSubmit": "İzleyici hesabı oluştur",
+  "auth.registerSubmitting": "Oluşturuluyor…",
 } as const;
 
 export type DictKey = keyof typeof tr;
@@ -506,6 +519,9 @@ export const en: Record<DictKey, string> = {
   "err.INVALID_TOTP_CODE": "Invalid 6-digit verification code.",
   "err.UNAUTHORIZED": "Please sign in to continue.",
   "err.FORBIDDEN": "Administrator access is required.",
+  "err.READ_ONLY_ACCOUNT": "Viewer (demo) accounts are read-only; balance and transaction actions are disabled.",
+  "err.EMAIL_ALREADY_EXISTS": "An account with this email already exists.",
+  "err.INVALID_PASSWORD": "Invalid password.",
   "err.TOO_MANY_ATTEMPTS": "Too many failed attempts. Please try again in 15 minutes.",
   "err.PROVIDER_NOT_CONFIGURED": "Live provider integration is not configured for this package yet.",
   "err.PACKAGE_NOT_FOUND": "Package not found or no longer sold.",
@@ -683,6 +699,16 @@ export const en: Record<DictKey, string> = {
   "auth.submitting": "Signing in…",
   "auth.logout": "Sign out",
   "auth.devTitle": "Local development accounts (dev mode only)",
+  "auth.noAccount": "Don't have an account?",
+  "auth.registerLink": "Create a viewer (demo) account",
+  "auth.hasAccount": "Already have an account?",
+  "auth.loginLink": "Sign in",
+  "auth.registerTitle": "Viewer (Demo) Sign Up",
+  "auth.registerSubtitle": "Create a read-only account to preview the panel",
+  "auth.fullName": "Full name",
+  "auth.confirmPassword": "Confirm password",
+  "auth.registerSubmit": "Create viewer account",
+  "auth.registerSubmitting": "Creating…",
 };
 
 export const dictionaries = { tr, en } as const;

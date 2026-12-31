@@ -1,6 +1,6 @@
 import { executeTopup } from "@shared/topupService";
 import { pool } from "@/server/bootstrap";
-import { requireUser } from "@/server/auth";
+import { requireWriter } from "@/server/auth";
 import { demoModeFrom } from "@/server/guards";
 import { ApiError, errorResponse, json, readJson, reqKey, reqUuid } from "@/server/http";
 import { normalizePhone } from "@/server/phone";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // Gövde: { packageId, phone, idempotencyKey }. Simülasyon yalnız x-demo-mode başlığından (dev).
 export async function POST(req: Request) {
   try {
-    const userId = (await requireUser(req)).id;
+    const userId = (await requireWriter(req)).id;
     const body = await readJson(req);
     const packageId = reqUuid(body.packageId, "packageId");
     const idempotencyKey = reqKey(body.idempotencyKey);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
@@ -126,6 +127,13 @@ export default function LoginPage() {
             </Button>
           </form>
         </Card>
+
+        <p className="text-center text-sm text-fg-muted">
+          {t("auth.noAccount")}{" "}
+          <Link href="/register" className="font-medium text-accent hover:underline">
+            {t("auth.registerLink")}
+          </Link>
+        </p>
 
         {IS_DEV && (
           <div className="rounded-lg border border-dashed border-line-strong bg-surface p-3 text-xs text-fg-muted">
