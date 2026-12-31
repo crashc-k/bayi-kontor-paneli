@@ -37,3 +37,8 @@ Karar: banka referansı benzersizliği **bayi başına** kalır (kullanıcı kar
 - [x] Canlı site güncel depoya bağlandı ve yayınlandı (`c36b0f4`, 2026-12-24); main dalına her gönderim artık canlıya çıkar.
 - [x] Vercel ortam değişkenleri eklendi, site Neon ile yeniden yayınlandı (2026-12-30).
 - [x] İlk yönetici hesabı açıldı, canlıda giriş yapıldı; genel bakış, yurtiçi, uluslararası, bakiye, işlemler, raporlar, işlem takip ve ayarlar sayfaları açılıyor (2026-12-30). Dijital sayfası ve yazma işlemleri canlıda denenmedi.
+
+## Referans Görseller Envanteri (2026-12-31)
+- [x] Oturum açık referans site (`https://newsystem.asyatelecom.net`) salt okunur tarandı; **135 görsel** yerel `referans-gorseller/` klasörüne kaydedildi (`ekranlar/`: 22 ekran görüntüsü, `ui-ve-ulkeler/`: 20 UI/bayrak/banner, `operator-ve-uygulamalar/`: 93 operatör/eSIM/oyun/sosyal ikon; 0 hata). Tam liste: `referans-gorseller/ENVANTER.md`.
+- [x] Telif ve hesap verisi gizliliği için `referans-gorseller/` `.gitignore` içine eklendi (GitHub'a itilmez, yalnız yerel ajan referansı olarak durur).
+- [ ] `https://web.bestkontor.com/panel` tarayıcıda oturum açılmadığı için yalnız giriş ekranı incelendi; oturum açılırsa aynı klasöre eklenebilir.
