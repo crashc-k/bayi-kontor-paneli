@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
+import { SupportBar } from "@/components/shell/SupportBar";
 import { Icon } from "@/components/ui/Icon";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button, Card, errorText, Field, inputCls } from "@/components/ui/primitives";
@@ -55,7 +56,9 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-bg px-4 py-10">
+    <div className="flex min-h-dvh flex-col bg-bg">
+      <SupportBar />
+      <main className="grid flex-1 place-items-center px-4 py-10">
       <div className="w-full max-w-sm space-y-5">
         <div className="flex flex-col items-center gap-2 text-center">
           <span aria-hidden="true" className="grid size-11 place-items-center rounded-lg bg-accent text-base font-bold text-accent-fg">
@@ -144,5 +147,6 @@ export default function RegisterPage() {
         </p>
       </div>
     </main>
+    </div>
   );
 }

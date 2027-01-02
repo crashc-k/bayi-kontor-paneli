@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
-import { dictionaries, type DictKey, type Lang } from "@/i18n/dict";
+import { dictionaries, isRtl, LANGS, type DictKey, type Lang } from "@/i18n/dict";
 import { setDemoMode as storeDemoMode, type DemoMode } from "@/lib/api";
 import { useStored, useSystemDark } from "@/lib/useStored";
 
@@ -9,6 +9,7 @@ export type ThemePref = "system" | "light" | "dark";
 
 type Prefs = {
   lang: Lang;
+  dir: "ltr" | "rtl";
   setLang: (l: Lang) => void;
   theme: ThemePref;
   resolvedTheme: "light" | "dark";
@@ -27,7 +28,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   const [demoRaw, setDemoRaw] = useStored("session", "demoMode", "SUCCESS");
   const sysDark = useSystemDark();
 
-  const lang: Lang = langRaw === "en" ? "en" : "tr";
+  const lang: Lang = (LANGS as readonly string[]).includes(langRaw) ? (langRaw as Lang) : "tr";
+  const dir: "ltr" | "rtl" = isRtl(lang) ? "rtl" : "ltr";
   const theme: ThemePref = themeRaw === "light" || themeRaw === "dark" ? themeRaw : "system";
   const demoMode: DemoMode = demoRaw === "FORCE_FAIL" || demoRaw === "FORCE_TIMEOUT" ? demoRaw : "SUCCESS";
 
@@ -44,7 +46,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-  }, [lang]);
+    document.documentElement.dir = dir;
+  }, [lang, dir]);
 
   const setLang = setLangRaw;
   const setTheme = setThemeRaw;
@@ -52,7 +55,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
 
   const t = useCallback(
     (key: DictKey, vars?: Record<string, string | number>) => {
-      let s: string = dictionaries[lang][key] ?? dictionaries.tr[key] ?? key;
+      const fallback = lang === "ar" || lang === "fa" ? dictionaries.en[key] : dictionaries.tr[key];
+      let s: string = dictionaries[lang]?.[key] ?? fallback ?? dictionaries.tr[key] ?? key;
       if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
       return s;
     },
@@ -60,8 +64,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ lang, setLang, theme, resolvedTheme, setTheme, demoMode, setDemoMode, t }),
-    [lang, setLang, theme, resolvedTheme, setTheme, demoMode, setDemoMode, t]
+    () => ({ lang, dir, setLang, theme, resolvedTheme, setTheme, demoMode, setDemoMode, t }),
+    [lang, dir, setLang, theme, resolvedTheme, setTheme, demoMode, setDemoMode, t]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

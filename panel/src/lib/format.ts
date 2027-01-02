@@ -1,6 +1,11 @@
 import type { Lang } from "@/i18n/dict";
 
-const loc = (lang: Lang) => (lang === "en" ? "en-GB" : "tr-TR");
+const loc = (lang: Lang) => {
+  if (lang === "en") return "en-GB";
+  if (lang === "ar") return "ar-SA";
+  if (lang === "fa") return "fa-AF";
+  return "tr-TR";
+};
 
 // Para her zaman TRY; sayı biçimi dile göre (TR varsayılan: 1.234,56 ₺).
 export function money(v: string | number | null | undefined, lang: Lang = "tr"): string {

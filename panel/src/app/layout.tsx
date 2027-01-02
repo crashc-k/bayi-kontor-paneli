@@ -32,8 +32,8 @@ export const viewport: Viewport = {
   ],
 };
 
-// İlk boyamadan önce tema sınıfı: kayıtlı tercih yoksa sistem tercihi (yanıp sönme olmasın).
-const themeScript = `try{var t=localStorage.getItem("theme");var d=t==="dark"||((!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);var l=localStorage.getItem("lang");if(l==="en")document.documentElement.lang="en"}catch(e){}`;
+// İlk boyamadan önce tema, dil ve yön (RTL) sınıfı (yanıp sönme olmasın).
+const themeScript = `try{var t=localStorage.getItem("theme");var d=t==="dark"||((!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);var l=localStorage.getItem("lang");var ok=["tr","en","ar","fa","ku","lzz"];if(l&&ok.indexOf(l)!==-1){document.documentElement.lang=l;document.documentElement.dir=(l==="ar"||l==="fa")?"rtl":"ltr"}}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

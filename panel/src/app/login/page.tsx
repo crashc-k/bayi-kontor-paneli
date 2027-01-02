@@ -5,12 +5,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
+import { SupportBar } from "@/components/shell/SupportBar";
 import { Flag } from "@/components/ui/Flag";
 import { Icon } from "@/components/ui/Icon";
+import { LangSwitcher } from "@/components/ui/LangSwitcher";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { BrandMark, CategoryBadge } from "@/components/ui/Visuals";
 import { Button, Card, errorText, Field, inputCls } from "@/components/ui/primitives";
 import { api, ApiFailure, IS_DEV } from "@/lib/api";
+import { useAsync } from "@/lib/useAsync";
 
 const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || "";
 const SUPPORT_WHATSAPP = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP?.replace(/\D/g, "") || "";
@@ -24,11 +27,12 @@ export default function LoginPage() {
 }
 
 function LoginInner() {
-  const { t, lang, setLang, resolvedTheme, setTheme } = usePrefs();
+  const { t, lang, resolvedTheme, setTheme } = usePrefs();
   const { setUser } = useAuth();
   const router = useRouter();
   const sp = useSearchParams();
   const logoutError = sp.get("logoutError") === "1";
+  const stats = useAsync(() => api.publicStats(), []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
@@ -68,24 +72,20 @@ function LoginInner() {
   };
 
   return (
-    <main className="relative grid min-h-dvh place-items-center bg-bg px-4 py-10">
-      <div className="absolute right-4 top-4 flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => setLang(lang === "tr" ? "en" : "tr")}
-          className="h-8 rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold text-fg-muted hover:bg-surface-2 hover:text-fg"
-        >
-          {lang === "tr" ? "EN" : "TR"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          aria-label={t("top.theme")}
-          className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg"
-        >
-          <Icon name={resolvedTheme === "dark" ? "sun" : "moon"} className="size-4" />
-        </button>
-      </div>
+    <div className="flex min-h-dvh flex-col bg-bg">
+      <SupportBar />
+      <main className="relative grid flex-1 place-items-center px-4 py-10">
+        <div className="end-4 top-4 absolute flex items-center gap-1.5">
+          <LangSwitcher />
+          <button
+            type="button"
+            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            aria-label={t("top.theme")}
+            className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <Icon name={resolvedTheme === "dark" ? "sun" : "moon"} className="size-4" />
+          </button>
+        </div>
       <div className="grid w-full max-w-4xl items-center gap-8 lg:grid-cols-[minmax(0,384px)_minmax(0,1fr)]">
         <div className="mx-auto w-full max-w-sm space-y-5 lg:mx-0">
           <div className="flex flex-col items-center gap-2 text-center lg:items-start lg:text-left">
@@ -295,6 +295,23 @@ function LoginInner() {
             </li>
           </ul>
 
+          {stats.data && (
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-line bg-surface-2 p-3 text-center">
+                <p className="num text-xl font-bold text-accent">{stats.data.activePackages}</p>
+                <p className="text-[11px] text-fg-muted">{t("pub.statPackages")}</p>
+              </div>
+              <div className="rounded-xl border border-line bg-surface-2 p-3 text-center">
+                <p className="num text-xl font-bold text-accent">{stats.data.operatorCount}</p>
+                <p className="text-[11px] text-fg-muted">{t("pub.statOperators")}</p>
+              </div>
+              <div className="rounded-xl border border-line bg-surface-2 p-3 text-center">
+                <p className="num text-xl font-bold text-accent">{stats.data.countryCount}</p>
+                <p className="text-[11px] text-fg-muted">{t("pub.statCountries")}</p>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 text-xs text-fg-muted">
             <span className="inline-flex items-center gap-1.5">
               <Icon name="lock" className="size-3.5 text-ok" />
@@ -312,5 +329,6 @@ function LoginInner() {
         </aside>
       </div>
     </main>
+    </div>
   );
 }

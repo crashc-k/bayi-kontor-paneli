@@ -7,7 +7,9 @@ import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { OfflineBanner } from "@/components/shell/OfflineBanner";
+import { SupportBar } from "@/components/shell/SupportBar";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { LangSwitcher } from "@/components/ui/LangSwitcher";
 import { cx, Skeleton } from "@/components/ui/primitives";
 import type { DictKey } from "@/i18n/dict";
 import { IS_DEV, type DemoMode } from "@/lib/api";
@@ -95,7 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Masaüstü/tablet sidebar */}
       <aside
         className={cx(
-          "no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface md:flex",
+          "no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-line bg-surface md:flex",
           collapsed ? "w-16" : "w-60"
         )}
       >
@@ -142,7 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileOpen && (
         <div className="no-print fixed inset-0 z-40 md:hidden">
           <button type="button" aria-label={t("nav.close")} className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface">
+          <aside className="absolute inset-y-0 start-0 flex w-72 max-w-[85vw] flex-col border-e border-line bg-surface">
             <div className="flex items-center justify-between border-b border-line pr-2">
               {brand(false, false)}
               <button type="button" onClick={() => setMobileOpen(false)} className="rounded-md p-2 text-fg-muted hover:bg-surface-2" aria-label={t("nav.close")}>
@@ -178,6 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <SupportBar />
         <TopBar onMenu={() => setMobileOpen(true)} />
         <OfflineBanner />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
@@ -250,7 +253,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
         />
       </form>
 
-      <div className="ml-auto flex items-center gap-1 sm:gap-2">
+      <div className="ms-auto flex items-center gap-1 sm:gap-2">
         <Link
           href="/wallet"
           className="flex flex-col items-end rounded-lg px-2 py-1 leading-tight hover:bg-surface-2"
@@ -305,6 +308,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
           )}
         </div>
 
+        <LangSwitcher className="hidden sm:inline-flex" />
         <button
           type="button"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}

@@ -27,6 +27,7 @@ async function main() {
   const receipt = await import("../app/api/wallet/deposit/[id]/receipt/route");
   const statement = await import("../app/api/wallet/statement/route");
   const health = await import("../app/api/health/route");
+  const publicStats = await import("../app/api/public/stats/route");
   const cron = await import("../app/api/cron/reconcile/route");
 
   const dealerId = await ensureReady();
@@ -418,6 +419,19 @@ async function main() {
     assert.equal(afterReset.status, 200);
 
     console.log("[GEÇTİ] 8: kayıt, izleyici kilidi, bayi kodu, beni hatırla, zorunlu şifre değişimi, admin öz-şifre ve sıfırlama");
+  }
+
+  // 9) Oturumsuz genel istatistik: yalnız sayılar döner, maliyet veya kullanıcı alanı yok
+  {
+    const sr = await publicStats.GET();
+    assert.equal(sr.status, 200);
+    const sb = await body(sr);
+    assert.ok(typeof sb.activePackages === "number" && sb.activePackages > 0);
+    assert.ok(typeof sb.operatorCount === "number" && sb.operatorCount > 0);
+    assert.ok(typeof sb.countryCount === "number" && sb.countryCount > 0);
+    assert.equal("cost" in sb, false);
+    assert.equal("users" in sb, false);
+    console.log("[GEÇTİ] 9: public stats oturumsuz, yalnız güvenli sayılar döner");
   }
   process.exit(0);
 }

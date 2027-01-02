@@ -19,6 +19,13 @@ export type Dashboard = {
   last7Days: { day: string; volume: string; count: number }[];
 };
 
+export type PublicStats = {
+  activePackages: number;
+  operatorCount: number;
+  countryCount: number;
+  digitalBrandCount: number;
+};
+
 export type ApiCategory = "VOICE" | "SMS" | "DATA" | "MIXED" | "TOPUP" | "EPIN";
 
 export type Pkg = {
@@ -292,6 +299,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
   dashboard: () => request<Dashboard>("/api/dashboard"),
+  publicStats: () => request<PublicStats>("/api/public/stats"),
   packages: (p: { type?: "domestic" | "international" | "digital"; country?: string; operator?: string }) =>
     request<{ packages: Pkg[] }>(`/api/packages${qs(p)}`),
   transactions: (p: TxQuery & { limit?: number; offset?: number }) =>

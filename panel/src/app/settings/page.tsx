@@ -8,7 +8,7 @@ import { PasswordAndUsersCards } from "@/components/settings/PasswordAndUsersCar
 import { SecurityAndFxCards } from "@/components/settings/SecurityAndFxCards";
 import { Icon } from "@/components/ui/Icon";
 import { Button, Card, cx, ErrorState, Field, inputCls, Loading, PageHeader } from "@/components/ui/primitives";
-import type { Lang } from "@/i18n/dict";
+import { LANG_META, LANGS, type Lang } from "@/i18n/dict";
 import { api, ApiFailure, type TaxType } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useAsync } from "@/lib/useAsync";
@@ -70,10 +70,32 @@ export default function SettingsPage() {
       <PageHeader title={t("set.title")} subtitle={t("set.subtitle")} />
       <div className="grid max-w-3xl gap-5">
         <Card title={t("set.language")} id="s-lang">
-          {seg<Lang>(t("set.language"), lang, [
-            { v: "tr", label: "Türkçe" },
-            { v: "en", label: "English" },
-          ], setLang)}
+          <fieldset>
+            <legend className="sr-only">{t("set.language")}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {LANGS.map((code) => (
+                <label
+                  key={code}
+                  className={cx(
+                    "cursor-pointer rounded-lg border px-3 py-2 text-center text-[13px] font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent",
+                    lang === code
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-surface-2 text-fg-muted hover:text-fg"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={t("set.language")}
+                    value={code}
+                    checked={lang === code}
+                    onChange={() => setLang(code as Lang)}
+                    className="sr-only"
+                  />
+                  <span>{LANG_META[code].native}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </Card>
 
         <Card title={t("set.theme")} id="s-theme">

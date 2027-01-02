@@ -1,5 +1,21 @@
+import { ar, fa, ku, lzz } from "./extraLocales";
+
 // Tüm arayüz metinleri burada. TR varsayılan; EN aynı anahtarları taşır (eksik anahtar derlemede hata verir).
 // Değişken: "{ad}" biçiminde, t("anahtar", { ad: değer }) ile doldurulur.
+
+export const LANGS = ["tr", "en", "ar", "fa", "ku", "lzz"] as const;
+export type Lang = (typeof LANGS)[number];
+export const RTL_LANGS = new Set<Lang>(["ar", "fa"]);
+export const isRtl = (lang: Lang): boolean => RTL_LANGS.has(lang);
+
+export const LANG_META: Record<Lang, { native: string; dir: "ltr" | "rtl" }> = {
+  tr: { native: "Türkçe", dir: "ltr" },
+  en: { native: "English", dir: "ltr" },
+  ar: { native: "العربية", dir: "rtl" },
+  fa: { native: "دری", dir: "rtl" },
+  ku: { native: "Kurmancî", dir: "ltr" },
+  lzz: { native: "Lazuri", dir: "ltr" },
+};
 
 export const tr = {
   "native.preparing": "Dosya hazırlanıyor…",
@@ -383,6 +399,19 @@ export const tr = {
   "auth.confirmPassword": "Şifre tekrar",
   "auth.registerSubmit": "İzleyici hesabı oluştur",
   "auth.registerSubmitting": "Oluşturuluyor…",
+  "auth.backHome": "Anasayfaya dön",
+
+  "pub.home": "Anasayfa",
+  "pub.packages": "Paketler",
+  "pub.about": "Hakkımızda",
+  "pub.contact": "İletişim",
+  "pub.dealerLogin": "Bayi Girişi",
+  "pub.demoAccount": "Demo Hesap",
+  "pub.goPanel": "Panele Dön",
+  "pub.support": "Destek",
+  "pub.statPackages": "Aktif Paket",
+  "pub.statOperators": "Operatör & Marka",
+  "pub.statCountries": "Ülke",
 } as const;
 
 export type DictKey = keyof typeof tr;
@@ -753,7 +782,19 @@ export const en: Record<DictKey, string> = {
   "auth.confirmPassword": "Confirm password",
   "auth.registerSubmit": "Create viewer account",
   "auth.registerSubmitting": "Creating…",
+  "auth.backHome": "Back to home",
+
+  "pub.home": "Home",
+  "pub.packages": "Packages",
+  "pub.about": "About",
+  "pub.contact": "Contact",
+  "pub.dealerLogin": "Dealer Login",
+  "pub.demoAccount": "Demo Account",
+  "pub.goPanel": "Go to Panel",
+  "pub.support": "Support",
+  "pub.statPackages": "Active Packages",
+  "pub.statOperators": "Operators & Brands",
+  "pub.statCountries": "Countries",
 };
 
-export const dictionaries = { tr, en } as const;
-export type Lang = keyof typeof dictionaries;
+export const dictionaries: Record<Lang, Partial<Record<DictKey, string>>> = { tr, en, ar, fa, ku, lzz };

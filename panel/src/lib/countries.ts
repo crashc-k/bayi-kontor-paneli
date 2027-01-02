@@ -15,8 +15,9 @@ const COUNTRIES: Record<string, { tr: string; en: string; dial: string }> = {
   GB: { tr: "Birleşik Krallık", en: "United Kingdom", dial: "44" },
 };
 
-export function countryName(code: string, lang: "tr" | "en" = "tr"): string {
-  return COUNTRIES[code]?.[lang] ?? code;
+export function countryName(code: string, lang: string = "tr"): string {
+  const key = lang === "en" || lang === "ar" || lang === "fa" ? "en" : "tr";
+  return COUNTRIES[code]?.[key] ?? code;
 }
 
 export function dialCode(code: string): string | null {

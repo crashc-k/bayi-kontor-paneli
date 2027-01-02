@@ -64,10 +64,10 @@
 - `[x]` **Beni hatırla** onay kutusu (30 gün / 12 saat oturum süresi)
 - `[x]` Self-servis `/forgot-password` + `/reset-password` (`password_reset_tokens` tablosu; `RESEND_API_KEY` varsa e-posta gönderir, yoksa yöneticiye güvenli sıfırlama talebi oluşturur; token asla istemciye sızdırılmaz)
 
-### `cp-32-coklu-dil-rtl-ve-destek-cubugu` — `[ ]` Bekliyor
-- `[ ]` 6 dil (`tr` Türkçe, `en` English, `ar` العربية, `fa` دری, `ku` Kurmancî, `lzz` Lazuri) + Arapça/Dari için otomatik `<html dir="rtl" lang="...">` (`Prefs.tsx`, `layout.tsx` ilk boyama scripti, `dict.ts`)
-- `[ ]` Kalıcı üst destek çubuğu (`tel:` + `mailto:` + `WhatsApp` — `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP` ile hem halka açık sayfalarda hem panelde)
-- `[ ]` Giriş sağ vitrininde veritabanından gelen gerçek canlı istatistik şeridi (aktif paket sayısı, operatör/marka sayısı)
+### `cp-32-coklu-dil-rtl-ve-destek-cubugu` — `[x]` Tamamlandı
+- `[x]` 6 dil (`tr` Türkçe, `en` English, `ar` العربية, `fa` دری, `ku` Kurmancî, `lzz` Lazuri) + Arapça/Dari için otomatik `<html dir="rtl" lang="...">` (`Prefs.tsx`, `layout.tsx` ilk boyama scripti, `dict.ts`, `extraLocales.ts`, `LangSwitcher.tsx`)
+- `[x]` Kalıcı üst destek çubuğu (`tel:` + `mailto:` + `WhatsApp` — `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP` ile hem halka açık sayfalarda hem panelde)
+- `[x]` Giriş sağ vitrininde veritabanından gelen gerçek canlı istatistik şeridi (`GET /api/public/stats` — aktif paket sayısı, operatör/marka sayısı, ülke sayısı)
 
 ### `cp-33-halka-acik-vitrin-ve-bayilik-basvurusu` — `[ ]` Bekliyor
 - `[ ]` Oturumsuz ziyaretçiler için halka açık Ana Sayfa Vitrini (`/` oturumsuzda vitrin, oturumlu kullanıcıda doğrudan Bayi Paneli), `/paketler` (Kontör / Oyun / Tüm Paketler — `GET /api/public/catalog`, yalnız satış fiyatı, maliyet gizli), `/hakkimizda`, `/iletisim` (gerçek Bayilik Başvuru Formu -> `dealer_applications` tablosu + yönetici listesi)
