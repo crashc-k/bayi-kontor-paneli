@@ -7,7 +7,7 @@ import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { Icon } from "@/components/ui/Icon";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { Button, Card, errorText, Field } from "@/components/ui/primitives";
+import { Button, Card, errorText, Field, inputCls } from "@/components/ui/primitives";
 import { api, ApiFailure } from "@/lib/api";
 
 export default function ChangePasswordPage() {
@@ -17,6 +17,8 @@ export default function ChangePasswordPage() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [needTotp, setNeedTotp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -38,14 +40,24 @@ export default function ChangePasswordPage() {
     setError(null);
     setOk(false);
     try {
-      await api.changePassword({ currentPassword, newPassword, confirmPassword });
+      await api.changePassword({
+        currentPassword,
+        newPassword,
+        confirmPassword,
+        ...(needTotp ? { totpCode: totpCode.trim() } : {}),
+      });
       if (user) setUser({ ...user, mustChangePassword: false });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      setTotpCode("");
+      setNeedTotp(false);
       setOk(true);
       if (forced) router.replace("/");
     } catch (err) {
+      if (err instanceof ApiFailure && err.code === "TOTP_REQUIRED") {
+        setNeedTotp(true);
+      }
       setError(err);
     } finally {
       setBusy(false);
@@ -79,6 +91,22 @@ export default function ChangePasswordPage() {
             <Field id="cp-confirm" label="Yeni şifre (tekrar)">
               <PasswordInput id="cp-confirm" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" required minLength={8} />
             </Field>
+            {needTotp && (
+              <Field id="cp-totp" label="2FA Kodu (6 hane)">
+                <input
+                  id="cp-totp"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  required
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  className={`${inputCls} font-mono tracking-widest`}
+                />
+              </Field>
+            )}
 
             {ok && (
               <div className="space-y-2 rounded-lg bg-ok-soft p-3 text-[13px] text-ok">

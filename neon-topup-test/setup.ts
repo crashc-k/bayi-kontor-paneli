@@ -113,6 +113,8 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
       CREATE INDEX IF NOT EXISTS transaction_events_tx_idx ON transaction_events (transaction_id, created_at);
 
       ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS dealer_code TEXT;
+      CREATE UNIQUE INDEX IF NOT EXISTS users_dealer_code_uq ON users (dealer_code) WHERE dealer_code IS NOT NULL;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
@@ -120,6 +122,15 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending_secret TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_step BIGINT;
+      CREATE TABLE IF NOT EXISTS password_reset_tokens (
+          token_hash TEXT PRIMARY KEY,
+          user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          delivery_mode TEXT NOT NULL DEFAULT 'ADMIN_QUEUE',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          expires_at TIMESTAMPTZ NOT NULL,
+          used_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS password_reset_tokens_user_idx ON password_reset_tokens (user_id, created_at DESC);
       CREATE TABLE IF NOT EXISTS user_sessions (
           token_hash TEXT PRIMARY KEY,
           user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -172,6 +183,18 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
       RETURNING id;
     `);
     const userId = userRes.rows[0].id;
+
+    // Bayi kodu eksik olan mevcut kullanıcılara sıralı sayısal kod ata (idempotent, 10001'den başlar)
+    const missingCodes = await client.query(`SELECT id FROM users WHERE dealer_code IS NULL ORDER BY created_at ASC, id ASC`);
+    if (missingCodes.rowCount && missingCodes.rowCount > 0) {
+      const maxR = await client.query(
+        `SELECT COALESCE(MAX(CASE WHEN dealer_code ~ '^[0-9]+$' THEN dealer_code::bigint ELSE 10000 END), 10000) AS m FROM users`
+      );
+      let nextCode = Number(maxR.rows[0].m) + 1;
+      for (const row of missingCodes.rows) {
+        await client.query(`UPDATE users SET dealer_code = $1 WHERE id = $2 AND dealer_code IS NULL`, [String(nextCode++), row.id]);
+      }
+    }
 
     // Mevcut bakiye EZİLMEZ. Yeni cüzdan oluşursa başlangıç 100.00 için CREDIT ledger kaydı yazılır.
     // Cüzdan + açılış CREDIT kaydı TEK transaction: yeni oluşumda ya ikisi de var ya da hiçbiri.

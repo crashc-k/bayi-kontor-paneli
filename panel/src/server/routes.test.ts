@@ -13,7 +13,14 @@ async function main() {
   const { ensureReady } = await import("./bootstrap");
   const { createSession, hashPassword } = await import("./auth");
   const { currentTotp } = await import("./totp");
+  const crypto = await import("node:crypto");
   const login = await import("../app/api/auth/login/route");
+  const register = await import("../app/api/auth/register/route");
+  const changePwd = await import("../app/api/auth/change-password/route");
+  const forgotPwd = await import("../app/api/auth/forgot-password/route");
+  const resetPwd = await import("../app/api/auth/reset-password/route");
+  const adminUsersPwd = await import("../app/api/admin/users/password/route");
+  const topup = await import("../app/api/topup/route");
   const twofa = await import("../app/api/auth/2fa/route");
   const profit = await import("../app/api/reports/profit/route");
   const deposit = await import("../app/api/wallet/deposit/route");
@@ -298,6 +305,119 @@ async function main() {
     }
     assert.equal((await health.GET()).status, 200);
     console.log("[GEÇTİ] 4: üretimde DATABASE_URL yoksa hata; 5: CRON_SECRET yoksa uç kapalı ve loglanıyor");
+  }
+
+  // 8) Kayıt, izleyici kilidi, bayi kodu, beni hatırla, zorunlu şifre değişimi, admin öz-şifre ve sıfırlama
+  {
+    await resetAttempts();
+    // 8a) Açık kayıt VIEWER + 0 bakiye + sayısal bayi kodu
+    const regRes = await register.POST(
+      post(
+        "/api/auth/register",
+        {
+          fullName: "İzleyici Demo",
+          email: "izleyici-test@panel.local",
+          password: "demo-password-1",
+          confirmPassword: "demo-password-1",
+          role: "ADMIN", // yok sayılmalı
+        },
+        { "x-forwarded-for": "10.9.0.1" }
+      )
+    );
+    assert.equal(regRes.status, 201);
+    const regBody = await body(regRes);
+    assert.equal(regBody.user.role, "VIEWER");
+    assert.match(regBody.user.dealerCode, /^\d{5,}$/);
+    const viewerId = regBody.user.id as string;
+    const viewerCode = regBody.user.dealerCode as string;
+    const viewerBal = (await pool.query(`SELECT balance::text AS b FROM wallets WHERE user_id = $1`, [viewerId])).rows[0].b;
+    assert.equal(viewerBal, "0.00");
+
+    // 8b) VIEWER yazma uçlarında 403 READ_ONLY_ACCOUNT
+    const viewerCookie = await cookie(viewerId);
+    const topupRes = await topup.POST(
+      post(
+        "/api/topup",
+        { packageId: "00000000-0000-0000-0000-000000000001", phone: "05321112233", idempotencyKey: "viewer-block-key-01" },
+        { cookie: viewerCookie }
+      )
+    );
+    assert.equal(topupRes.status, 403);
+    assert.equal((await body(topupRes)).error.code, "READ_ONLY_ACCOUNT");
+    const depRes = await deposit.POST(
+      post(
+        "/api/wallet/deposit",
+        { amount: "100", bankReference: "REF-VIEWER-1", idempotencyKey: "viewer-dep-key-01" },
+        { cookie: viewerCookie }
+      )
+    );
+    assert.equal(depRes.status, 403);
+    assert.equal((await body(depRes)).error.code, "READ_ONLY_ACCOUNT");
+
+    // 8c) Bayi kodu ile giriş + rememberMe süresi
+    const loginLong = await login.POST(
+      post("/api/auth/login", { identifier: viewerCode, password: "demo-password-1", rememberMe: true }, { "x-forwarded-for": "10.9.0.2" })
+    );
+    assert.equal(loginLong.status, 200);
+    assert.ok((loginLong.headers.get("set-cookie") ?? "").includes("Max-Age=2592000"));
+    const loginShort = await login.POST(
+      post("/api/auth/login", { identifier: viewerCode, password: "demo-password-1", rememberMe: false }, { "x-forwarded-for": "10.9.0.3" })
+    );
+    assert.equal(loginShort.status, 200);
+    assert.ok((loginShort.headers.get("set-cookie") ?? "").includes("Max-Age=43200"));
+
+    // 8d) Sunucu tarafı must_change_password kilidi
+    await pool.query(`UPDATE users SET must_change_password = TRUE WHERE id = $1`, [viewerId]);
+    const blockedRes = await profit.GET(get("/api/reports/profit", viewerCookie));
+    assert.equal(blockedRes.status, 403);
+    assert.equal((await body(blockedRes)).error.code, "PASSWORD_CHANGE_REQUIRED");
+    const changedRes = await changePwd.POST(
+      post(
+        "/api/auth/change-password",
+        { currentPassword: "demo-password-1", newPassword: "demo-password-2", confirmPassword: "demo-password-2" },
+        { cookie: viewerCookie }
+      )
+    );
+    assert.equal(changedRes.status, 200);
+    assert.equal((await profit.GET(get("/api/reports/profit", viewerCookie))).status, 200);
+
+    // 8e) Admin kendi şifresini admin uç noktasından değiştiremez
+    const adminId = await userId("admin@panel.local");
+    const selfReset = await adminUsersPwd.POST(
+      post("/api/admin/users/password", { userId: adminId, password: crypto.randomBytes(12).toString("base64url") }, { cookie: admin })
+    );
+    assert.equal(selfReset.status, 400);
+    assert.equal((await body(selfReset)).error.code, "USE_SELF_PASSWORD_CHANGE");
+
+    // 8f) Forgot / Reset password (token sızmaz, reset eski oturumu düşürür)
+    const fpRes = await forgotPwd.POST(
+      post("/api/auth/forgot-password", { identifier: viewerCode }, { "x-forwarded-for": "10.9.0.4" })
+    );
+    assert.equal(fpRes.status, 200);
+    const fpBody = await body(fpRes);
+    assert.equal(fpBody.token, undefined);
+    const knownToken = crypto.randomBytes(24).toString("base64url");
+    const knownHash = crypto.createHash("sha256").update(knownToken).digest("hex");
+    await pool.query(
+      `INSERT INTO password_reset_tokens (token_hash, user_id, delivery_mode, expires_at)
+       VALUES ($1, $2, 'ADMIN_QUEUE', NOW() + INTERVAL '30 minutes')`,
+      [knownHash, viewerId]
+    );
+    const rpRes = await resetPwd.POST(
+      post(
+        "/api/auth/reset-password",
+        { token: knownToken, newPassword: "demo-password-3", confirmPassword: "demo-password-3" },
+        { "x-forwarded-for": "10.9.0.5" }
+      )
+    );
+    assert.equal(rpRes.status, 200);
+    assert.equal((await profit.GET(get("/api/reports/profit", viewerCookie))).status, 401, "eski oturum kapanmalı");
+    const afterReset = await login.POST(
+      post("/api/auth/login", { identifier: viewerCode, password: "demo-password-3" }, { "x-forwarded-for": "10.9.0.6" })
+    );
+    assert.equal(afterReset.status, 200);
+
+    console.log("[GEÇTİ] 8: kayıt, izleyici kilidi, bayi kodu, beni hatırla, zorunlu şifre değişimi, admin öz-şifre ve sıfırlama");
   }
   process.exit(0);
 }

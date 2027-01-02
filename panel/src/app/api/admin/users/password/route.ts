@@ -29,6 +29,14 @@ export async function POST(req: Request) {
       if (body.password === undefined) return json({ ok: true, isActive: body.isActive });
     }
 
+    if (target.id === admin.id) {
+      throw new ApiError(
+        400,
+        "USE_SELF_PASSWORD_CHANGE",
+        "Kendi şifrenizi Ayarlar → Şifre Değiştir ekranından mevcut şifre ve 2FA ile güncelleyin"
+      );
+    }
+
     const password = typeof body.password === "string" ? body.password : "";
     if (password.length < 8 || password.length > 200) {
       throw new ApiError(400, "PASSWORD_TOO_SHORT", "Şifre en az 8 karakter olmalıdır");
@@ -41,8 +49,12 @@ export async function POST(req: Request) {
        WHERE id = $3`,
       [hashPassword(password), mustChange, userId]
     );
-    // Eski oturumları kapat
+    // Eski oturumları ve bekleyen sıfırlama taleplerini kapat
     await pool.query(`DELETE FROM user_sessions WHERE user_id = $1`, [userId]);
+    await pool.query(
+      `UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`,
+      [userId]
+    );
     await logAudit(
       admin,
       "USER_PASSWORD_RESET",

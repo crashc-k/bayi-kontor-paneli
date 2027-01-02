@@ -4,6 +4,8 @@ import { ApiError } from "./http";
 
 export const SESSION_COOKIE = "bk_session";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 gün
+export const SESSION_REMEMBER_MS = 30 * 24 * 60 * 60 * 1000; // 30 gün
+export const SESSION_SHORT_MS = 12 * 60 * 60 * 1000; // 12 saat
 const SCRYPT_KEYLEN = 64;
 
 export type AuthUser = {
@@ -11,8 +13,18 @@ export type AuthUser = {
   email: string;
   fullName: string;
   role: string;
+  dealerCode?: string | null;
   mustChangePassword?: boolean;
 };
+
+export async function nextDealerCode(queryable: {
+  query: (sql: string) => Promise<{ rows: { m?: unknown }[] }>;
+}): Promise<string> {
+  const r = await queryable.query(
+    `SELECT COALESCE(MAX(CASE WHEN dealer_code ~ '^[0-9]+$' THEN dealer_code::bigint ELSE 10000 END), 10000) AS m FROM users`
+  );
+  return String(Number(r.rows[0]?.m ?? 10000) + 1);
+}
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -58,15 +70,20 @@ export function clearSessionCookieHeader(): string {
   return `${sessionCookieHeader("", 0)}; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 }
 
-export async function createSession(userId: string): Promise<{ token: string; maxAgeSeconds: number }> {
+export async function createSession(
+  userId: string,
+  opts?: { rememberMe?: boolean }
+): Promise<{ token: string; maxAgeSeconds: number }> {
   await ensureReady();
+  const ttlMs =
+    opts?.rememberMe === true ? SESSION_REMEMBER_MS : opts?.rememberMe === false ? SESSION_SHORT_MS : SESSION_TTL_MS;
   const token = crypto.randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+  const expiresAt = new Date(Date.now() + ttlMs).toISOString();
   await pool.query(
     `INSERT INTO user_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3::timestamptz)`,
     [hashToken(token), userId, expiresAt]
   );
-  return { token, maxAgeSeconds: Math.floor(SESSION_TTL_MS / 1000) };
+  return { token, maxAgeSeconds: Math.floor(ttlMs / 1000) };
 }
 
 export async function deleteSession(req: Request): Promise<void> {
@@ -87,7 +104,7 @@ export async function getSessionUser(req: Request): Promise<AuthUser | null> {
   const token = readCookie(req, SESSION_COOKIE);
   if (!token || token.length < 20) return null;
   const r = await pool.query(
-    `SELECT u.id, u.email, u.full_name, u.role, u.must_change_password, u.is_active
+    `SELECT u.id, u.email, u.full_name, u.role, u.dealer_code, u.must_change_password, u.is_active
      FROM user_sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
@@ -101,13 +118,17 @@ export async function getSessionUser(req: Request): Promise<AuthUser | null> {
     email: row.email as string,
     fullName: row.full_name as string,
     role: row.role as string,
+    dealerCode: (row.dealer_code as string | null) ?? null,
     mustChangePassword: Boolean(row.must_change_password),
   };
 }
 
-export async function requireUser(req: Request): Promise<AuthUser> {
+export async function requireUser(req: Request, opts?: { allowMustChange?: boolean }): Promise<AuthUser> {
   const user = await getSessionUser(req);
   if (!user) throw new ApiError(401, "UNAUTHORIZED", "Oturum açmanız gerekiyor");
+  if (user.mustChangePassword && !opts?.allowMustChange) {
+    throw new ApiError(403, "PASSWORD_CHANGE_REQUIRED", "Devam etmeden önce şifrenizi değiştirmeniz gerekiyor");
+  }
   return user;
 }
 

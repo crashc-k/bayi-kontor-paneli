@@ -44,6 +44,7 @@ function randomTempPassword(): string {
 }
 
 function AdminUsersCard() {
+  const { user } = useAuth();
   const { t, lang } = usePrefs();
   const list = useAsync(() => api.adminUsers(), []);
   const [selected, setSelected] = useState<AdminUserItem | null>(null);
@@ -158,7 +159,15 @@ function AdminUsersCard() {
                     <tr key={u.id} className="border-b border-line last:border-0">
                       <td className="px-3 py-2">
                         <p className="font-medium">{u.full_name}</p>
-                        <p className="font-mono text-xs text-fg-muted">{u.email}</p>
+                        <p className="font-mono text-xs text-fg-muted">
+                          {u.dealer_code ? `#${u.dealer_code} · ` : ""}
+                          {u.email}
+                        </p>
+                        {u.has_reset_request && (
+                          <span className="mt-1 inline-block rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-medium text-warn">
+                            Sıfırlama talebi
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2 font-mono text-xs">
                         {u.role === "VIEWER" ? (
@@ -177,18 +186,27 @@ function AdminUsersCard() {
                       <td className="num px-3 py-2 text-right">{money(u.balance, lang)}</td>
                       <td className="whitespace-nowrap px-3 py-2 text-right">
                         <div className="inline-flex gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => {
-                              setSelected(u);
-                              setNewPwd(randomTempPassword());
-                              setMustChange(true);
-                            }}
-                          >
-                            {u.has_password ? "Şifre Sıfırla" : "Şifre Belirle"}
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => void toggleActive(u)} disabled={busy}>
+                          {u.id === user?.id ? (
+                            <Link
+                              href="/change-password"
+                              className="inline-flex h-8 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-medium hover:bg-surface-2"
+                            >
+                              Kendi Şifrem
+                            </Link>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => {
+                                setSelected(u);
+                                setNewPwd(randomTempPassword());
+                                setMustChange(true);
+                              }}
+                            >
+                              {u.has_password ? "Şifre Sıfırla" : "Şifre Belirle"}
+                            </Button>
+                          )}
+                          <Button size="sm" variant="ghost" onClick={() => void toggleActive(u)} disabled={busy || u.id === user?.id}>
                             {u.is_active ? "Pasif Yap" : "Aktif Et"}
                           </Button>
                         </div>

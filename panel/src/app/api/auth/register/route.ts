@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 import { pool, ensureReady } from "@/server/bootstrap";
-import { createSession, hashPassword, sessionCookieHeader } from "@/server/auth";
+import { createSession, hashPassword, nextDealerCode, sessionCookieHeader } from "@/server/auth";
 import { consumeAttempt } from "@/server/rateLimit";
 import { ApiError, errorResponse, json, readJson, reqString } from "@/server/http";
 
@@ -44,32 +44,41 @@ export async function POST(req: Request) {
     }
 
     const email = reqString(emailRaw, "email", 200).toLowerCase();
-    const client = await pool.connect();
-    let userRow: { id: string; email: string; full_name: string; role: string };
-    try {
-      await client.query("BEGIN");
-      const u = await client.query(
-        `INSERT INTO users (email, full_name, role, password_hash, must_change_password, is_active, password_changed_at)
-         VALUES ($1, $2, 'VIEWER', $3, FALSE, TRUE, NOW())
-         RETURNING id, email, full_name, role`,
-        [email, fullName, hashPassword(password)]
-      );
-      userRow = u.rows[0] as { id: string; email: string; full_name: string; role: string };
-      // Cüzdan 0.00 TRY ile açılır; hiçbir kredi/demo bakiye eklenmez.
-      await client.query(
-        `INSERT INTO wallets (user_id, currency, balance) VALUES ($1, 'TRY', 0.00)`,
-        [userRow.id]
-      );
-      await client.query("COMMIT");
-    } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
-      if ((err as { code?: string }).code === "23505") {
-        throw new ApiError(409, "EMAIL_ALREADY_EXISTS", "Bu e-posta adresiyle zaten bir hesap var");
+    let userRow: { id: string; email: string; full_name: string; role: string; dealer_code: string } | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const dealerCode = await nextDealerCode(client);
+        const u = await client.query(
+          `INSERT INTO users (email, full_name, role, dealer_code, password_hash, must_change_password, is_active, password_changed_at)
+           VALUES ($1, $2, 'VIEWER', $3, $4, FALSE, TRUE, NOW())
+           RETURNING id, email, full_name, role, dealer_code`,
+          [email, fullName, dealerCode, hashPassword(password)]
+        );
+        userRow = u.rows[0] as { id: string; email: string; full_name: string; role: string; dealer_code: string };
+        // Cüzdan 0.00 TRY ile açılır; hiçbir kredi/demo bakiye eklenmez.
+        await client.query(
+          `INSERT INTO wallets (user_id, currency, balance) VALUES ($1, 'TRY', 0.00)`,
+          [userRow.id]
+        );
+        await client.query("COMMIT");
+        break;
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        const pgErr = err as { code?: string; constraint?: string };
+        if (pgErr.code === "23505" && pgErr.constraint === "users_dealer_code_uq" && attempt < 2) {
+          continue;
+        }
+        if (pgErr.code === "23505") {
+          throw new ApiError(409, "EMAIL_ALREADY_EXISTS", "Bu e-posta adresiyle zaten bir hesap var");
+        }
+        throw err;
+      } finally {
+        client.release();
       }
-      throw err;
-    } finally {
-      client.release();
     }
+    if (!userRow) throw new ApiError(500, "INTERNAL_ERROR", "Bayi kodu üretilemedi, tekrar deneyin");
 
     const { token, maxAgeSeconds } = await createSession(userRow.id);
     const res = json(
@@ -79,6 +88,7 @@ export async function POST(req: Request) {
           email: userRow.email,
           fullName: userRow.full_name,
           role: userRow.role,
+          dealerCode: userRow.dealer_code,
           mustChangePassword: false,
         },
       },

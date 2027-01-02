@@ -1,6 +1,6 @@
 # Yol Haritası ve Checkpoint Planı (Seçilen Özellikler)
 
-**Durum:** Tüm planlanan aşamalar (`cp-11` → `cp-16`) tamamlandı, doğrulandı ve etiketlendi.  
+**Durum:** `cp-11` → `cp-30-referans-ince-detaylar` (`54083cf`) tamamlandı ve yayında. Sıradaki plan: `cp-31` → `cp-34` (BestKontor eksik parça raporu + 7 güvenlik denetim düzeltmesi).  
 **Başlangıç Checkpoint:** `cp-10-neon-baglantisi` (`5d39521`)  
 **Geri alma komutu:** `git checkout <etiket> -- .`
 
@@ -50,3 +50,30 @@
 
 ### `cp-23-secili-marka-arkaplani` — `[x]` Tamamlandı
 - `[x]` Büyük resimli marka seçim kartları (`BrandPickerCards`), seçili markanın resmi arka planda açılan `BrandStage` + `TopupDialog` arka planı, `/domestic` `flex-wrap` ve `/international` 2 satır paket başlığı
+
+---
+
+## Sıradaki Checkpoint'ler (`cp-31` → `cp-34` — BestKontor Eksik Parça Raporu + Denetim Düzeltmeleri)
+
+### Yerel Kasa Taşıma (Onay: A — `C:\Users\bruh\Avenox Beyin`)
+- `[x]` `G:\Drive'ım\Avenox Beyin` → `C:\Users\bruh\Avenox Beyin` kopyalandı (174 gerçek dosya, 51 klasör; 3 `.gdoc` kısayolu Drive'da kaldı), `GEMINI.md`, `CLAUDE.md` ve `settings.json` yeni yerel yola çevrildi
+
+### `cp-31-kimlik-bayi-kodu-ve-denetim` — `[x]` Tamamlandı
+- `[x]` `KALAN-BAKIYELER.md` 7 güvenlik denetim maddesi (`create-user.ts` yükseltmede eski oturum+2FA temizliği, `change-password` rate-limit+2FA+audit, `requireUser` sunucu tarafı `mustChangePassword` kilidi, admin kendi şifresinde mevcut şifre+2FA, `login` hesap durumu sızıntısının giderilmesi, `logout` gerçek hata bildirimi + `/login?logoutError=1` uyarısı, yeni auth/viewer/register route testleri)
+- `[x]` `users.dealer_code` (benzersiz sayısal bayi kodu, örn. `10001`), girişte **E-posta veya Bayi Kodu** kabulü + ilk alana `autoFocus`
+- `[x]` **Beni hatırla** onay kutusu (30 gün / 12 saat oturum süresi)
+- `[x]` Self-servis `/forgot-password` + `/reset-password` (`password_reset_tokens` tablosu; `RESEND_API_KEY` varsa e-posta gönderir, yoksa yöneticiye güvenli sıfırlama talebi oluşturur; token asla istemciye sızdırılmaz)
+
+### `cp-32-coklu-dil-rtl-ve-destek-cubugu` — `[ ]` Bekliyor
+- `[ ]` 6 dil (`tr` Türkçe, `en` English, `ar` العربية, `fa` دری, `ku` Kurmancî, `lzz` Lazuri) + Arapça/Dari için otomatik `<html dir="rtl" lang="...">` (`Prefs.tsx`, `layout.tsx` ilk boyama scripti, `dict.ts`)
+- `[ ]` Kalıcı üst destek çubuğu (`tel:` + `mailto:` + `WhatsApp` — `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP` ile hem halka açık sayfalarda hem panelde)
+- `[ ]` Giriş sağ vitrininde veritabanından gelen gerçek canlı istatistik şeridi (aktif paket sayısı, operatör/marka sayısı)
+
+### `cp-33-halka-acik-vitrin-ve-bayilik-basvurusu` — `[ ]` Bekliyor
+- `[ ]` Oturumsuz ziyaretçiler için halka açık Ana Sayfa Vitrini (`/` oturumsuzda vitrin, oturumlu kullanıcıda doğrudan Bayi Paneli), `/paketler` (Kontör / Oyun / Tüm Paketler — `GET /api/public/catalog`, yalnız satış fiyatı, maliyet gizli), `/hakkimizda`, `/iletisim` (gerçek Bayilik Başvuru Formu -> `dealer_applications` tablosu + yönetici listesi)
+- `[ ]` Üst genel menü + `/login` ve `/register` üstünde `Anasayfaya dön` bağlantısı
+
+### `cp-34-genis-katalog-ve-neon-senkron` — `[ ]` Bekliyor
+- `[ ]` TR alt operatör paketleri (`BİMcell`, `PTTcell`) + `Visuals.tsx` marka amblemleri + `DOMESTIC_OPERATORS` güncellemesi
+- `[ ]` Genişletilmiş Oyun / E-Pin kataloğu (`PUBG Mobile`, `Free Fire`, `Valorant VP`, `Mobile Legends`, `Roblox`, `Steam`, `TikTok`, `Imo`, `Bigo Live` — `KDV_20` vergi etiketli) + canlı Neon `seed:catalog` senkronu
+- `[ ]` Not: Gerçek Best Kontör canlı API bağlantısı için sağlayıcıdan alınacak `BEST_KONTOR_API_URL` ve `BEST_KONTOR_API_KEY` ortam değişkenleri gerekir (adaptör hazır)

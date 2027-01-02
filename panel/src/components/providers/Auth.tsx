@@ -25,7 +25,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isLogin = pathname === "/login";
   const isRegister = pathname === "/register";
-  const isPublicAuth = isLogin || isRegister;
+  const isForgot = pathname === "/forgot-password";
+  const isReset = pathname === "/reset-password";
+  const isPublicAuth = isLogin || isRegister || isForgot || isReset;
   const isChangePassword = pathname === "/change-password";
 
   useEffect(() => {
@@ -58,10 +60,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
+    let serverFailed = false;
     try {
       await api.logout();
     } catch {
-      /* Ağ hatasında bile istemci oturumunu temizleyip giriş ekranına dön */
+      serverFailed = true;
     } finally {
       try {
         window.sessionStorage.removeItem("bk_demoMode");
@@ -70,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setUser(null);
       setLoggingOut(false);
-      router.replace("/login");
+      router.replace(serverFailed ? "/login?logoutError=1" : "/login");
     }
   };
 

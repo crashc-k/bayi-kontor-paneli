@@ -221,8 +221,6 @@ const RESULT_STYLE: Record<TxStatus, { icon: IconName; cls: string }> = {
 };
 
 function ResultView({ result, phone, isDigital, onNew }: { result: TopupResult; phone: string; isDigital: boolean; onNew: () => void }) {
-  const { user } = useAuth();
-  const isViewer = user?.role === "VIEWER";
   const { t, lang } = usePrefs();
   const [copied, setCopied] = useState(false);
   const tx = result.transaction;

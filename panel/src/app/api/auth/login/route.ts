@@ -22,48 +22,44 @@ export async function POST(req: Request) {
   try {
     await ensureReady();
     const body = await readJson(req);
-    const emailRaw = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const rawId = (
+      typeof body.identifier === "string" ? body.identifier : typeof body.email === "string" ? body.email : ""
+    )
+      .trim()
+      .toLowerCase();
     const password = typeof body.password === "string" ? body.password : "";
+    const isDealerCode = /^\d{4,12}$/.test(rawId);
 
-    if (!emailRaw || !password) {
+    if (!rawId || !password) {
       throw new ApiError(400, "EMPTY_EMAIL_OR_PASSWORD", "E-posta ve şifre alanları zorunludur");
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) {
+    if (!isDealerCode && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawId)) {
       throw new ApiError(400, "INVALID_EMAIL_FORMAT", "Geçerli bir e-posta adresi girin");
     }
-    const email = reqString(emailRaw, "email", 200).toLowerCase();
-    const rKey = rateKey(req, email);
-    const accountKey = `acct|${email}`; // IP anahtarlarıyla çakışmaz: "acct" bir IP olamaz
+    const keyId = reqString(rawId, "email", 200).toLowerCase();
+    const rKey = rateKey(req, keyId);
+    const accountKey = `acct|${keyId}`; // IP anahtarlarıyla çakışmaz: "acct" bir IP olamaz
     // Deneme, parola/kod kontrolünden önce sayılır; yalnız tam başarılı giriş sıfırlar.
     // Sıra önemli: IP sınırına takılan istek hesap sayacını artırmaz.
     await consumeAttempt(rKey);
     await consumeAttempt(accountKey, ACCOUNT_MAX_ATTEMPTS);
 
     if (password.length > 200) {
-      throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
+      throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta, bayi kodu veya şifre hatalı");
     }
 
     const r = await pool.query(
-      `SELECT id, email, full_name, role, password_hash, must_change_password, is_active, totp_secret, totp_enabled
-       FROM users WHERE lower(email) = $1`,
-      [email]
+      `SELECT id, email, full_name, role, dealer_code, password_hash, must_change_password, is_active, totp_secret, totp_enabled
+       FROM users WHERE ${isDealerCode ? "dealer_code = $1" : "lower(email) = $1"}`,
+      [keyId]
     );
-    if (r.rowCount === 0) {
-      throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
-    }
     const u = r.rows[0];
+    // Hesap durumu/şifre yokluğu şifre doğrulanmadan önce sızdırılmaz (Audit #5).
+    if (!u || !u.password_hash || !verifyPassword(password, u.password_hash as string)) {
+      throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta, bayi kodu veya şifre hatalı");
+    }
     if (u.is_active === false) {
       throw new ApiError(403, "ACCOUNT_DISABLED", "Bu hesap pasif durumdadır. Yöneticiyle iletişime geçin");
-    }
-    if (!u.password_hash) {
-      throw new ApiError(
-        403,
-        "PASSWORD_NOT_SET",
-        "Bu hesabın şifresi henüz tanımlanmamış. Yönetici panelinden (Ayarlar → Bayi & Şifre Yönetimi) şifre belirleyin"
-      );
-    }
-    if (!verifyPassword(password, u.password_hash as string)) {
-      throw new ApiError(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı");
     }
     if (u.totp_enabled && u.totp_secret) {
       const totpCode = typeof body.totpCode === "string" ? body.totpCode.trim() : "";
@@ -82,13 +78,15 @@ export async function POST(req: Request) {
 
     await clearAttempts(rKey);
     await clearAttempts(accountKey);
-    const { token, maxAgeSeconds } = await createSession(u.id as string);
+    const rememberMe = typeof body.rememberMe === "boolean" ? body.rememberMe : undefined;
+    const { token, maxAgeSeconds } = await createSession(u.id as string, { rememberMe });
     const res = json({
       user: {
         id: u.id,
         email: u.email,
         fullName: u.full_name,
         role: u.role,
+        dealerCode: (u.dealer_code as string | null) ?? null,
         mustChangePassword: Boolean(u.must_change_password),
       },
     });

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { Flag } from "@/components/ui/Flag";
@@ -16,14 +16,24 @@ const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || "";
 const SUPPORT_WHATSAPP = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP?.replace(/\D/g, "") || "";
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-bg" />}>
+      <LoginInner />
+    </Suspense>
+  );
+}
+
+function LoginInner() {
   const { t, lang, setLang, resolvedTheme, setTheme } = usePrefs();
   const { setUser } = useAuth();
   const router = useRouter();
+  const sp = useSearchParams();
+  const logoutError = sp.get("logoutError") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [totpCode, setTotpCode] = useState("");
   const [needTotp, setNeedTotp] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -39,7 +49,12 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.login({ email: email.trim(), password, ...(needTotp ? { totpCode: totpCode.trim() } : {}) });
+      const r = await api.login({
+        identifier: email.trim(),
+        password,
+        rememberMe,
+        ...(needTotp ? { totpCode: totpCode.trim() } : {}),
+      });
       setUser(r.user);
       router.replace(r.user.mustChangePassword ? "/change-password" : "/");
     } catch (err) {
@@ -83,15 +98,22 @@ export default function LoginPage() {
 
         <Card>
           <form onSubmit={submit} className="space-y-4" noValidate>
-            <Field id="login-email" label={t("auth.email")}>
+            {logoutError && (
+              <div role="alert" className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn-soft/60 p-3 text-[13px] text-fg">
+                <Icon name="alert" className="mt-0.5 size-4 shrink-0 text-warn" />
+                <span>{t("auth.logoutWarning")}</span>
+              </div>
+            )}
+            <Field id="login-email" label={t("auth.identifier")}>
               <input
                 id="login-email"
-                type="email"
-                autoComplete="email"
+                type="text"
+                autoFocus
+                autoComplete="username"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="bayi@ornek.com"
+                placeholder={lang === "en" ? "dealer@example.com or 10001" : "bayi@ornek.com veya 10001"}
                 className={inputCls}
               />
             </Field>
@@ -146,23 +168,28 @@ export default function LoginPage() {
               </div>
             )}
 
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="size-3.5 accent-accent"
+              />
+              <span>{t("auth.rememberMe")}</span>
+            </label>
+
             <Button type="submit" variant="primary" className="w-full" disabled={busy} aria-busy={busy}>
               {busy ? t("auth.submitting") : t("auth.submit")}
             </Button>
             <div className="flex items-center justify-between pt-1 text-xs">
-              <button type="button" onClick={() => setShowHelp((v) => !v)} className="text-fg-muted hover:text-accent hover:underline">
-                Şifremi unuttum
-              </button>
+              <Link href="/forgot-password" className="text-fg-muted hover:text-accent hover:underline">
+                {t("auth.forgotPassword")}
+              </Link>
               <span className="inline-flex items-center gap-1 text-fg-subtle">
                 <Icon name="lock" className="size-3.5" />
                 256-bit SSL
               </span>
             </div>
-            {showHelp && (
-              <p className="rounded-lg border border-line bg-surface-2 p-2.5 text-xs leading-relaxed text-fg-muted">
-                Bayi şifrenizi unuttuysanız veya henüz tanımlanmadıysa yöneticinizden <strong>Ayarlar → Bayi &amp; Şifre Yönetimi</strong> ekranından yeni şifre atamasını isteyin.
-              </p>
-            )}
           </form>
         </Card>
 

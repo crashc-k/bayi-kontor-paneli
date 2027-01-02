@@ -96,6 +96,7 @@ export type AuthUser = {
   email: string;
   fullName: string;
   role: string;
+  dealerCode?: string | null;
   mustChangePassword?: boolean;
 };
 
@@ -104,10 +105,12 @@ export type AdminUserItem = {
   email: string;
   full_name: string;
   role: string;
+  dealer_code?: string | null;
   created_at: string;
   has_password: boolean;
   must_change_password: boolean;
   is_active: boolean;
+  has_reset_request?: boolean;
   password_changed_at: string | null;
   balance: string;
   currency: string;
@@ -229,8 +232,20 @@ function txParams(p: TxQuery & { limit?: number; offset?: number }) {
 
 export const api = {
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
-  login: (body: { email: string; password: string; totpCode?: string }) =>
+  login: (body: { email?: string; identifier?: string; password: string; totpCode?: string; rememberMe?: boolean }) =>
     request<{ user: AuthUser }>("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  forgotPassword: (body: { identifier: string }) =>
+    request<{ ok: boolean; mode: "email" | "admin" }>("/api/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  resetPassword: (body: { token: string; newPassword: string; confirmPassword: string }) =>
+    request<{ ok: boolean }>("/api/auth/reset-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -257,7 +272,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
-  changePassword: (body: { currentPassword: string; newPassword: string; confirmPassword: string }) =>
+  changePassword: (body: { currentPassword: string; newPassword: string; confirmPassword: string; totpCode?: string }) =>
     request<{ ok: boolean; mustChangePassword: boolean }>("/api/auth/change-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

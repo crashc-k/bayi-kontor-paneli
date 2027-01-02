@@ -437,7 +437,10 @@ async function flows(accounts) {
     // Bakiyesi 0 olan yeni bayi (yalnız bellek DB'de yaşar)
     const email = `verify-${run}@panel.local`;
     const password = crypto.randomBytes(12).toString("base64url");
-    const c = await http("POST", "/api/admin/users", { cookie: admin.cookie, body: { email, fullName: "Verify Boş Bayi", password } });
+    const c = await http("POST", "/api/admin/users", {
+      cookie: admin.cookie,
+      body: { email, fullName: "Verify Boş Bayi", password, mustChangePassword: false },
+    });
     expect(c.status === 201, show(c));
     const poor = await login(email, password);
     const r = await http("POST", "/api/topup", { cookie: poor.cookie, body: { ...topupBody, idempotencyKey: `verify-${run}-poor` } });
