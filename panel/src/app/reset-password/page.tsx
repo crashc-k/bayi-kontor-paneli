@@ -71,6 +71,11 @@ function ResetPasswordInner() {
       <SupportBar />
       <main className="grid flex-1 place-items-center px-4 py-10">
       <div className="w-full max-w-sm space-y-5">
+        <div>
+          <Link href="/" className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-fg-muted hover:bg-surface-2 hover:text-fg">
+            ← {t("auth.backHome")}
+          </Link>
+        </div>
         <div className="flex flex-col items-center gap-2 text-center">
           <span aria-hidden="true" className="grid size-11 place-items-center rounded-lg bg-accent text-accent-fg">
             <Icon name="lock" className="size-5" />

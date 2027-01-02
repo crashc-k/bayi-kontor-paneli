@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DownloadLink } from "@/components/native/DownloadLink";
 import { useAuth } from "@/components/providers/Auth";
 import { usePrefs, type ThemePref } from "@/components/providers/Prefs";
+import { DealerApplicationsCard } from "@/components/settings/DealerApplicationsCard";
 import { PasswordAndUsersCards } from "@/components/settings/PasswordAndUsersCards";
 import { SecurityAndFxCards } from "@/components/settings/SecurityAndFxCards";
 import { Icon } from "@/components/ui/Icon";
@@ -280,6 +281,7 @@ export default function SettingsPage() {
           )}
         </Card>
 
+        <DealerApplicationsCard enabled={isAdmin} />
         <PasswordAndUsersCards />
         <SecurityAndFxCards />
       </div>

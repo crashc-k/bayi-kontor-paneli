@@ -69,9 +69,9 @@
 - `[x]` Kalıcı üst destek çubuğu (`tel:` + `mailto:` + `WhatsApp` — `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP` ile hem halka açık sayfalarda hem panelde)
 - `[x]` Giriş sağ vitrininde veritabanından gelen gerçek canlı istatistik şeridi (`GET /api/public/stats` — aktif paket sayısı, operatör/marka sayısı, ülke sayısı)
 
-### `cp-33-halka-acik-vitrin-ve-bayilik-basvurusu` — `[ ]` Bekliyor
-- `[ ]` Oturumsuz ziyaretçiler için halka açık Ana Sayfa Vitrini (`/` oturumsuzda vitrin, oturumlu kullanıcıda doğrudan Bayi Paneli), `/paketler` (Kontör / Oyun / Tüm Paketler — `GET /api/public/catalog`, yalnız satış fiyatı, maliyet gizli), `/hakkimizda`, `/iletisim` (gerçek Bayilik Başvuru Formu -> `dealer_applications` tablosu + yönetici listesi)
-- `[ ]` Üst genel menü + `/login` ve `/register` üstünde `Anasayfaya dön` bağlantısı
+### `cp-33-halka-acik-vitrin-ve-bayilik-basvurusu` — `[x]` Tamamlandı
+- `[x]` Oturumsuz ziyaretçiler için halka açık Ana Sayfa Vitrini (`/` oturumsuzda vitrin, oturumlu kullanıcıda doğrudan Bayi Paneli), `/paketler` (Kontör / Oyun / Tüm Paketler — `GET /api/public/catalog`, yalnız satış fiyatı, maliyet gizli), `/hakkimizda`, `/iletisim` (gerçek Bayilik Başvuru Formu -> `dealer_applications` tablosu + yönetici listesi)
+- `[x]` Üst genel menü + `/login`, `/register`, `/forgot-password`, `/reset-password` üstünde `Anasayfaya dön` bağlantısı
 
 ### `cp-34-genis-katalog-ve-neon-senkron` — `[ ]` Bekliyor
 - `[ ]` TR alt operatör paketleri (`BİMcell`, `PTTcell`) + `Visuals.tsx` marka amblemleri + `DOMESTIC_OPERATORS` güncellemesi

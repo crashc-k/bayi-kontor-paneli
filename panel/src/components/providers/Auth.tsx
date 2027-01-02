@@ -16,6 +16,8 @@ type AuthCtx = {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
+const PUBLIC_SITE_PATHS = new Set(["/", "/paketler", "/hakkimizda", "/iletisim"]);
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -28,6 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isForgot = pathname === "/forgot-password";
   const isReset = pathname === "/reset-password";
   const isPublicAuth = isLogin || isRegister || isForgot || isReset;
+  const isPublicSite = PUBLIC_SITE_PATHS.has(pathname);
   const isChangePassword = pathname === "/change-password";
 
   useEffect(() => {
@@ -51,11 +54,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!checked) return;
-    if (!user && !isPublicAuth) router.replace("/login");
-    if (user && user.mustChangePassword && !isChangePassword) router.replace("/change-password");
+    if (!user && !isPublicAuth && !isPublicSite) router.replace("/login");
+    if (user && user.mustChangePassword && !isChangePassword && !isPublicSite) router.replace("/change-password");
     if (user && !user.mustChangePassword && isPublicAuth) router.replace("/");
     if (user && user.mustChangePassword && isPublicAuth) router.replace("/change-password");
-  }, [checked, user, isPublicAuth, isChangePassword, router]);
+  }, [checked, user, isPublicAuth, isPublicSite, isChangePassword, router]);
 
   const logout = async () => {
     if (loggingOut) return;
@@ -78,6 +81,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   if (isPublicAuth || (isChangePassword && user)) {
+    return (
+      <Ctx.Provider value={{ user, loading: !checked, loggingOut, setUser, logout }}>
+        {children}
+      </Ctx.Provider>
+    );
+  }
+
+  // Halka açık vitrin sayfaları (/paketler, /hakkimizda, /iletisim) ve oturumsuz "/"
+  if (isPublicSite && (!checked || !user || pathname !== "/")) {
     return (
       <Ctx.Provider value={{ user, loading: !checked, loggingOut, setUser, logout }}>
         {children}

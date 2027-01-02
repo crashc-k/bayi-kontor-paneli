@@ -75,6 +75,11 @@ function LoginInner() {
     <div className="flex min-h-dvh flex-col bg-bg">
       <SupportBar />
       <main className="relative grid flex-1 place-items-center px-4 py-10">
+        <div className="start-4 top-4 absolute">
+          <Link href="/" className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-fg-muted hover:bg-surface-2 hover:text-fg">
+            ← {t("auth.backHome")}
+          </Link>
+        </div>
         <div className="end-4 top-4 absolute flex items-center gap-1.5">
           <LangSwitcher />
           <button

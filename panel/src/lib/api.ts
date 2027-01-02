@@ -26,6 +26,20 @@ export type PublicStats = {
   digitalBrandCount: number;
 };
 
+export type DealerApplicationItem = {
+  id: string;
+  full_name: string;
+  company_name: string | null;
+  phone: string;
+  email: string;
+  city: string | null;
+  message: string | null;
+  status: "NEW" | "CONTACTED" | "APPROVED" | "REJECTED";
+  admin_note: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ApiCategory = "VOICE" | "SMS" | "DATA" | "MIXED" | "TOPUP" | "EPIN";
 
 export type Pkg = {
@@ -300,6 +314,28 @@ export const api = {
     }),
   dashboard: () => request<Dashboard>("/api/dashboard"),
   publicStats: () => request<PublicStats>("/api/public/stats"),
+  publicCatalog: (p: { type?: "domestic" | "international" | "digital"; q?: string }) =>
+    request<{ packages: Pkg[] }>(`/api/public/catalog${qs(p)}`),
+  submitDealerApplication: (body: {
+    fullName: string;
+    companyName?: string;
+    phone: string;
+    email: string;
+    city?: string;
+    message?: string;
+  }) =>
+    request<{ application: { id: string; status: string; created_at: string } }>("/api/public/dealer-applications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  adminDealerApplications: () => request<{ applications: DealerApplicationItem[] }>("/api/admin/dealer-applications"),
+  updateDealerApplication: (body: { id: string; status: DealerApplicationItem["status"]; adminNote?: string }) =>
+    request<{ application: DealerApplicationItem }>("/api/admin/dealer-applications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   packages: (p: { type?: "domestic" | "international" | "digital"; country?: string; operator?: string }) =>
     request<{ packages: Pkg[] }>(`/api/packages${qs(p)}`),
   transactions: (p: TxQuery & { limit?: number; offset?: number }) =>

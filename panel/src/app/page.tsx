@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { VolumeChart } from "@/components/dashboard/VolumeChart";
+import { PublicHome } from "@/components/public/PublicHome";
+import { PublicShell } from "@/components/public/PublicShell";
+import { useAuth } from "@/components/providers/Auth";
 import { usePrefs } from "@/components/providers/Prefs";
 import { useSummary } from "@/components/providers/Summary";
 import { QuickTopup } from "@/components/topup/QuickTopup";
@@ -15,7 +18,19 @@ import { api } from "@/lib/api";
 import { money, percent } from "@/lib/format";
 import { useAsync } from "@/lib/useAsync";
 
-export default function DashboardPage() {
+export default function HomePage() {
+  const { user } = useAuth();
+  if (!user) {
+    return (
+      <PublicShell>
+        <PublicHome />
+      </PublicShell>
+    );
+  }
+  return <DashboardPage />;
+}
+
+function DashboardPage() {
   const { t, lang } = usePrefs();
   const s = useSummary();
   const router = useRouter();

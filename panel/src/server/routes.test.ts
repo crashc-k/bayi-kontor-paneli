@@ -28,6 +28,9 @@ async function main() {
   const statement = await import("../app/api/wallet/statement/route");
   const health = await import("../app/api/health/route");
   const publicStats = await import("../app/api/public/stats/route");
+  const publicCatalog = await import("../app/api/public/catalog/route");
+  const publicApps = await import("../app/api/public/dealer-applications/route");
+  const adminApps = await import("../app/api/admin/dealer-applications/route");
   const cron = await import("../app/api/cron/reconcile/route");
 
   const dealerId = await ensureReady();
@@ -432,6 +435,49 @@ async function main() {
     assert.equal("cost" in sb, false);
     assert.equal("users" in sb, false);
     console.log("[GEÇTİ] 9: public stats oturumsuz, yalnız güvenli sayılar döner");
+  }
+
+  // 10) Halka açık katalog (maliyet/sağlayıcı gizli) ve bayilik başvuru akışı (yetki kontrolü dahil)
+  {
+    const cr = await publicCatalog.GET(get("/api/public/catalog?type=domestic"));
+    assert.equal(cr.status, 200);
+    const cb = await body(cr);
+    assert.ok(Array.isArray(cb.packages) && cb.packages.length > 0);
+    for (const p of cb.packages as Json[]) {
+      assert.equal("cost_price" in p, false);
+      assert.equal("source_cost" in p, false);
+      assert.equal("provider_code" in p, false);
+      assert.equal(typeof p.price, "string");
+    }
+
+    const appRes = await publicApps.POST(
+      post(
+        "/api/public/dealer-applications",
+        { fullName: "Test Aday", companyName: "Örnek İletişim", phone: "05321112233", email: "aday@ornek.local", city: "İstanbul" },
+        { "x-forwarded-for": "10.10.0.1" }
+      )
+    );
+    assert.equal(appRes.status, 201);
+    const appId = (await body(appRes)).application.id as string;
+
+    const dealerCookie = await cookie(dealerId);
+    const adminCookie = await cookie(await userId("admin@panel.local"));
+    assert.equal((await adminApps.GET(get("/api/admin/dealer-applications"))).status, 401);
+    assert.equal((await adminApps.GET(get("/api/admin/dealer-applications", dealerCookie))).status, 403);
+    const listRes = await adminApps.GET(get("/api/admin/dealer-applications", adminCookie));
+    assert.equal(listRes.status, 200);
+    assert.ok(((await body(listRes)).applications as Json[]).some((a) => a.id === appId));
+
+    const patchRes = await adminApps.PATCH(
+      new Request("http://test.local/api/admin/dealer-applications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", cookie: adminCookie },
+        body: JSON.stringify({ id: appId, status: "CONTACTED", adminNote: "Telefonla görüşüldü" }),
+      })
+    );
+    assert.equal(patchRes.status, 200);
+    assert.equal((await body(patchRes)).application.status, "CONTACTED");
+    console.log("[GEÇTİ] 10: public catalog maliyet gizli; bayilik başvurusu ve admin yönetimi çalışıyor");
   }
   process.exit(0);
 }

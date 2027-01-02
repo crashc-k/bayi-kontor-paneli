@@ -173,6 +173,20 @@ export async function setup(opts: { keepOpen?: boolean } = {}) {
           UNIQUE (user_id, target_phone)
       );
       CREATE INDEX IF NOT EXISTS favorite_targets_user_idx ON favorite_targets (user_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS dealer_applications (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          full_name TEXT NOT NULL,
+          company_name TEXT,
+          phone TEXT NOT NULL,
+          email TEXT NOT NULL,
+          city TEXT,
+          message TEXT,
+          status TEXT NOT NULL DEFAULT 'NEW' CHECK (status IN ('NEW','CONTACTED','APPROVED','REJECTED')),
+          admin_note TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS dealer_applications_status_idx ON dealer_applications (status, created_at DESC);
     `);
 
     // Test Bayisi ve Cüzdanı Ekle
