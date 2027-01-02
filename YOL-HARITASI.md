@@ -1,6 +1,6 @@
 # Yol Haritası ve Checkpoint Planı (Seçilen Özellikler)
 
-**Durum:** `cp-11` → `cp-30-referans-ince-detaylar` (`54083cf`) tamamlandı ve yayında. Sıradaki plan: `cp-31` → `cp-34` (BestKontor eksik parça raporu + 7 güvenlik denetim düzeltmesi).  
+**Durum:** `cp-11` → `cp-34-genis-katalog-ve-neon-senkron` tamamlandı ve yayında.  
 **Başlangıç Checkpoint:** `cp-10-neon-baglantisi` (`5d39521`)  
 **Geri alma komutu:** `git checkout <etiket> -- .`
 
@@ -73,7 +73,7 @@
 - `[x]` Oturumsuz ziyaretçiler için halka açık Ana Sayfa Vitrini (`/` oturumsuzda vitrin, oturumlu kullanıcıda doğrudan Bayi Paneli), `/paketler` (Kontör / Oyun / Tüm Paketler — `GET /api/public/catalog`, yalnız satış fiyatı, maliyet gizli), `/hakkimizda`, `/iletisim` (gerçek Bayilik Başvuru Formu -> `dealer_applications` tablosu + yönetici listesi)
 - `[x]` Üst genel menü + `/login`, `/register`, `/forgot-password`, `/reset-password` üstünde `Anasayfaya dön` bağlantısı
 
-### `cp-34-genis-katalog-ve-neon-senkron` — `[ ]` Bekliyor
-- `[ ]` TR alt operatör paketleri (`BİMcell`, `PTTcell`) + `Visuals.tsx` marka amblemleri + `DOMESTIC_OPERATORS` güncellemesi
-- `[ ]` Genişletilmiş Oyun / E-Pin kataloğu (`PUBG Mobile`, `Free Fire`, `Valorant VP`, `Mobile Legends`, `Roblox`, `Steam`, `TikTok`, `Imo`, `Bigo Live` — `KDV_20` vergi etiketli) + canlı Neon `seed:catalog` senkronu
+### `cp-34-genis-katalog-ve-neon-senkron` — `[x]` Tamamlandı
+- `[x]` TR alt operatör paketleri (`BİMcell`, `PTTcell`) + `Visuals.tsx` marka amblemleri + `DOMESTIC_OPERATORS` güncellemesi
+- `[x]` Genişletilmiş Oyun / E-Pin kataloğu (`PUBG Mobile`, `Free Fire`, `Valorant VP`, `Mobile Legends`, `Roblox`, `Steam`, `TikTok`, `Imo`, `Bigo Live` — `KDV_20` vergi etiketli) + canlı Neon `seed:catalog` senkronu (+18 yeni paket; toplam aktif: 45, EPIN/dijital: 18)
 - `[ ]` Not: Gerçek Best Kontör canlı API bağlantısı için sağlayıcıdan alınacak `BEST_KONTOR_API_URL` ve `BEST_KONTOR_API_KEY` ortam değişkenleri gerekir (adaptör hazır)

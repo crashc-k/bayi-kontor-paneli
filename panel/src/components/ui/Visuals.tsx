@@ -114,6 +114,124 @@ export function BrandMark({ name, size = "sm", className }: { name: string; size
     );
   }
 
+  // BİMcell: kırmızı/lacivert şeritli SIM simgesi
+  if (key.includes("bimcell") || key.includes("bİmcell") || key.includes("bımcell")) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-grid shrink-0 place-items-center bg-[#D71920] text-white ring-1 ring-black/10", BOX[size], className)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={ICON[size]}>
+          <path d="M7 4h7l4 4v12H7z" />
+          <path d="M10 11h4v5h-4z" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
+    );
+  }
+
+  // PTTcell: sarı zemin + lacivert mektup/sinyal simgesi
+  if (key.includes("pttcell")) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-grid shrink-0 place-items-center bg-[#FACC15] text-[#1E3A8A] ring-1 ring-black/10", BOX[size], className)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={ICON[size]}>
+          <rect x="3.5" y="6.5" width="17" height="11" rx="2" />
+          <path d="m4.5 8 7.5 5 7.5-5" />
+        </svg>
+      </span>
+    );
+  }
+
+  // Free Fire: turuncu/alev simgesi
+  if (key.includes("free fire")) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-grid shrink-0 place-items-center bg-[#EA580C] text-white", BOX[size], className)}
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className={ICON[size]}>
+          <path d="M12 2.5c2.2 3.2 5.5 5.4 5.5 9.8a5.5 5.5 0 0 1-11 0c0-2.1 1.1-4.1 2.4-5.6-.1 1.6.7 2.5 1.5 2.8-.2-2.7.5-5.1 1.6-7z" />
+        </svg>
+      </span>
+    );
+  }
+
+  // Valorant VP: mercan/kırmızı V simgesi
+  if (key.includes("valorant")) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-grid shrink-0 place-items-center bg-[#FF4655] text-white", BOX[size], className)}
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className={ICON[size]}>
+          <path d="M4 6h3.8l4.2 7.5L16.2 6H20l-6.6 12h-2.8L4 6z" />
+        </svg>
+      </span>
+    );
+  }
+
+  // Mobile Legends: mor/altın elmas kalkan
+  if (key.includes("mobile legends")) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-grid shrink-0 place-items-center bg-[#4F46E5] text-[#FDE047]", BOX[size], className)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" className={ICON[size]}>
+          <path d="M12 3 4.5 9.5 12 21l7.5-11.5L12 3z" />
+          <path d="M4.5 9.5h15" />
+        </svg>
+      </span>
+    );
+  }
+
+  // Roblox: koyu gri zemin + eğik kare
+  if (key.includes("roblox")) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-grid shrink-0 place-items-center bg-[#18181B] text-white", BOX[size], className)}
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className={ICON[size]}>
+          <path d="M6.2 4.2 19.8 7.8l-3.6 13.6L2.6 17.8 6.2 4.2zm4.8 6.4-.8 3 3 .8.8-3-3-.8z" />
+        </svg>
+      </span>
+    );
+  }
+
+  // Steam: koyu mavi zemin + dişli/kol simgesi
+  if (key.includes("steam")) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-grid shrink-0 place-items-center bg-[#1B2838] text-[#66C0F4]", BOX[size], className)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" className={ICON[size]}>
+          <circle cx="15.5" cy="8.5" r="3.5" />
+          <circle cx="8" cy="15.5" r="2.5" />
+          <path d="M10 14 13 11" />
+        </svg>
+      </span>
+    );
+  }
+
+  // Bigo Live: turkuaz zemin + canlı yayın yıldız/kalp noktası
+  if (key.includes("bigo")) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-grid shrink-0 place-items-center bg-[#06B6D4] text-white", BOX[size], className)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={ICON[size]}>
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
+    );
+  }
+
   // Uluslararası operatörler için renkli ayırt edici harf rozeti
   const palette: [string, string][] = [
     ["jazz", "bg-[#B91C1C] text-white"],

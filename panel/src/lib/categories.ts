@@ -27,4 +27,4 @@ export function categoryOf(p: { category?: ApiCategory | null }): Category {
   return (p.category && MAP[p.category]) || "other";
 }
 
-export const DOMESTIC_OPERATORS = ["Turkcell", "Vodafone", "Türk Telekom"] as const;
+export const DOMESTIC_OPERATORS = ["Turkcell", "Vodafone", "Türk Telekom", "BİMcell", "PTTcell"] as const;

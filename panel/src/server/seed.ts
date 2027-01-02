@@ -19,6 +19,13 @@ const PACKAGES: [string, string, string, string, string, number, number, Cat][] 
   ["BEST_KONTOR", "TR", "Türk Telekom", "TT_50TL", "Türk Telekom 50 TL Yükleme", 47.5, 50, "TOPUP"],
   ["BEST_KONTOR", "TR", "Türk Telekom", "TT_100TL", "Türk Telekom 100 TL Yükleme", 95, 100, "TOPUP"],
   ["BEST_KONTOR", "TR", "Türk Telekom", "TT_15GB", "Türk Telekom 15 GB İnternet Paketi", 76, 82, "DATA"],
+  // TR Alt Operatörler (BİMcell & PTTcell)
+  ["BEST_KONTOR", "TR", "BİMcell", "BIMCELL_50TL", "BİMcell 50 TL Yükleme", 47.5, 50, "TOPUP"],
+  ["BEST_KONTOR", "TR", "BİMcell", "BIMCELL_100TL", "BİMcell 100 TL Yükleme", 95, 100, "TOPUP"],
+  ["BEST_KONTOR", "TR", "BİMcell", "BIMCELL_10GB", "BİMcell 10 GB İnternet Paketi", 64, 70, "DATA"],
+  ["BEST_KONTOR", "TR", "PTTcell", "PTTCELL_50TL", "PTTcell 50 TL Yükleme", 47.5, 50, "TOPUP"],
+  ["BEST_KONTOR", "TR", "PTTcell", "PTTCELL_100TL", "PTTcell 100 TL Yükleme", 95, 100, "TOPUP"],
+  ["BEST_KONTOR", "TR", "PTTcell", "PTTCELL_10GB", "PTTcell 10 GB İnternet Paketi", 65, 71, "DATA"],
   // Uluslararası
   ["ASIA_TELECOM", "PK", "Jazz", "JAZZ_10GB", "Pakistan Jazz 10GB Data", 60, 68, "DATA"],
   ["ASIA_TELECOM", "PK", "Jazz", "JAZZ_VOICE", "Pakistan Jazz 300 Dk Konuşma", 28, 33, "VOICE"],
@@ -28,13 +35,25 @@ const PACKAGES: [string, string, string, string, string, number, number, Cat][] 
   ["ASIA_TELECOM", "DE", "Telekom DE", "TDE_MIX", "Almanya Telekom 5 GB + 100 Dk", 280, 305, "MIXED"],
   ["ASIA_TELECOM", "SA", "STC", "STC_20SAR", "Suudi Arabistan STC 20 SAR", 190, 210, "TOPUP"],
   ["ASIA_TELECOM", "AF", "Roshan", "ROSHAN_100AFN", "Afganistan Roshan 100 AFN", 45, 52, "TOPUP"],
-  // Dijital Ürünler / E-Pin (Asya Telecom referansı)
+  // Dijital Ürünler / E-Pin (Asya Telecom referansı + genişletilmiş oyun kataloğu)
   ["ASIA_TELECOM", "DG", "PUBG Mobile", "PUBG_60UC", "PUBG Mobile 60 UC", 34, 42, "EPIN"],
   ["ASIA_TELECOM", "DG", "PUBG Mobile", "PUBG_325UC", "PUBG Mobile 325 UC", 165, 195, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Free Fire", "FF_100DIA", "Free Fire 100 Elmas", 32, 39, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Free Fire", "FF_520DIA", "Free Fire 520 Elmas", 155, 185, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Valorant VP", "VAL_475VP", "Valorant 475 VP", 115, 139, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Valorant VP", "VAL_1000VP", "Valorant 1000 VP", 230, 275, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Mobile Legends", "MLBB_86DIA", "Mobile Legends 86 Elmas", 58, 69, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Mobile Legends", "MLBB_257DIA", "Mobile Legends 257 Elmas", 168, 199, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Roblox", "ROBLOX_400", "Roblox 400 Robux", 165, 195, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Roblox", "ROBLOX_800", "Roblox 800 Robux", 320, 379, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Steam", "STEAM_10USD", "Steam 10 USD Cüzdan Kodu", 345, 389, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Steam", "STEAM_20USD", "Steam 20 USD Cüzdan Kodu", 685, 769, "EPIN"],
   ["ASIA_TELECOM", "DG", "TikTok", "TIKTOK_350", "TikTok 350 Coin", 130, 155, "EPIN"],
   ["ASIA_TELECOM", "DG", "TikTok", "TIKTOK_700", "TikTok 700 Coin", 255, 299, "EPIN"],
   ["ASIA_TELECOM", "DG", "Imo", "IMO_100", "Imo 100 Elmas", 55, 68, "EPIN"],
   ["ASIA_TELECOM", "DG", "Imo", "IMO_500", "Imo 500 Elmas", 260, 310, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Bigo Live", "BIGO_100DIA", "Bigo Live 100 Elmas", 65, 79, "EPIN"],
+  ["ASIA_TELECOM", "DG", "Bigo Live", "BIGO_500DIA", "Bigo Live 500 Elmas", 310, 369, "EPIN"],
 ];
 
 // Geçmiş işlem örnekleri: [kaç gün önce, saat, durum]
